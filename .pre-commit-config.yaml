@@ -6,7 +6,7 @@
 # Set the default language versions for the hooks
 default_language_version:
   python: python3  # Force all Python hooks to use Python 3
-  node: 26.3.0  # Force all Node hooks to use this specific Node version
+  node: 26.13.1  # Force all Node hooks to use this specific Node version
 
 # https://pre-commit.ci/
 ci:
@@ -203,7 +203,7 @@ repos:
         name: Blacken docs
         description: Format Python code in documentation files.
         additional_dependencies:
-          - black==26.10.1  # https://github.com/psf/black/releases/latest
+          - black==26.12.0  # https://github.com/psf/black/releases/latest
         args:
           - --target-version=py312  # Minimum required Python version
 
