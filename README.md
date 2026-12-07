@@ -18,16 +18,35 @@ ______________________________________________________________________
 
 <!-- mdformat-toc start --slug=github --maxlevel=6 --minlevel=2 -->
 
+- [Requirements](#requirements)
 - [Installation and Usage](#installation-and-usage)
 - [Importing Contacts to Your Gequdio Phone](#importing-contacts-to-your-gequdio-phone)
+- [Changelog](#changelog)
+  - [3.0.0 - 2026-06-12](#300---2026-06-12)
+    - [Added](#added)
 
 <!-- mdformat-toc end -->
 
 ______________________________________________________________________
 
+<!-- requirements:generated:start -->
+
+## Requirements<a name="requirements"></a>
+
+> [!NOTE]
+>
+> All requirements except Python are installed or updated automatically if needed.
+
+| Requirement                                    | Version constraint |
+| ---------------------------------------------- | ------------------ |
+| Python                                         | `>=3.12,<3.15`     |
+| [requests](https://pypi.org/project/requests/) | —                  |
+
+<!-- requirements:generated:end -->
+
 ## Installation and Usage<a name="installation-and-usage"></a>
 
-- Ensure you have Python 3.10 or higher installed on your system.
+- Ensure you have Python 3.12 or higher installed on your system.
 - Create a virtual environment and activate it:
   ```bash
   python3 -m venv venv
@@ -79,3 +98,17 @@ make it accessible to your phone.
 
 - Import the generated `gequdio.xml` file into your GEQUDIO phone as per its instructions.
 - Enjoy your synchronized contacts!
+
+<!-- changelog:generated:start -->
+
+## Changelog<a name="changelog"></a>
+
+### [3.0.0](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v2.0.2...v3.0.0) - 2026-06-12<a name="300---2026-06-12"></a>
+
+#### Added<a name="added"></a>
+
+- Python 3.14 compatibility/support
+
+See the [full changelog](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/blob/master/CHANGELOG.md).
+
+<!-- changelog:generated:end -->

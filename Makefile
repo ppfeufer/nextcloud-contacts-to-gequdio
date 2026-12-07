@@ -4,12 +4,40 @@
 # In this case, it is set to /bin/bash.
 SHELL := /bin/bash
 
-# Variables
-appname = nextcloud-contacts-to-gequdio
-appname_verbose = Nextcloud Contacts to GEQUDIO
+# Base config file that should always exist
+ConfigFile := .make/config.ini
+# Optional override config file that may or may not exist, allowing for specific overrides
+ConfigFileOverride := .make/config-overrides.ini
+# Combine both config files into a single list for parsing, with the base config first and the override second
+ParsedConfigFiles := $(ConfigFile) $(wildcard $(ConfigFileOverride))
 
-git_repository = https://github.com/ppfeufer/$(appname)
-git_repository_issues = $(git_repository)/issues
+# Extract all config values from $(ConfigFile) and export them as Makefile variables
+ifneq ($(wildcard $(ConfigFile)),)
+TMPFILE := $(shell mktemp "$${TMPDIR:-/tmp}/make_vars.XXXXXX")
+$(shell /usr/bin/env python3 .make/parse_config.py --mode=make $(ParsedConfigFiles) > $(TMPFILE))
+include $(TMPFILE)
+$(shell rm -f $(TMPFILE))
+
+# Also capture the list of variable NAMES (for show-config output).
+# Use the Python parser to normalize names (keeps behavior consistent with interpolation)
+ConfigVars := $(shell /usr/bin/env python3 .make/parse_config.py --mode=names $(ParsedConfigFiles) | sort -u)
+else
+# Notify the user that no config file was found.
+$(error Config file '$(ConfigFile)' not found. To configure the project, create '$(ConfigFile)')
+endif
+
+
+# Reusable check for Python virtual environment. Several targets need the
+# same shell snippet; define it once and reuse to avoid duplication.
+define VENV_CHECK
+if [ -z "$(VIRTUAL_ENV)" ]; then \
+	echo ""; \
+	echo "$(TEXT_COLOR_RED)$(TEXT_BOLD)Python virtual environment is NOT active!$(TEXT_RESET)" ; \
+	echo "Please activate the Python virtual environment before running any commands."; \
+	echo "To activate, run: $(TEXT_COLOR_GREEN)source $(PYTHON__VENV_PATH)/bin/activate$(TEXT_RESET)"; \
+	echo ""; \
+fi
+endef
 
 # Default goal
 .DEFAULT_GOAL := help
@@ -17,8 +45,8 @@ git_repository_issues = $(git_repository)/issues
 # Check if Python virtual environment is active
 .PHONY: check-python-venv
 check-python-venv:
+	@$(VENV_CHECK)
 	@if [ -z "$(VIRTUAL_ENV)" ]; then \
-		echo "$(TEXT_COLOR_RED)$(TEXT_BOLD)Python virtual environment is NOT active!$(TEXT_RESET)" ; \
 		exit 1; \
 	fi
 
@@ -55,7 +83,7 @@ prepare-release:
 		echo "Adding a new section for version $$new_version."; \
 		echo "Please check and update the $(TEXT_BOLD)CHANGELOG.md$(TEXT_RESET) file accordingly."; \
 		sed -i "/<!-- Your changes go here -->/a\\\n## [$$new_version] - $$(date '+%Y-%m-%d')" CHANGELOG.md; \
-		echo "[$$new_version]: $(git_repository)/compare/v$$previos_version...v$$new_version \"v$$new_version\"" >> CHANGELOG.md; \
+		echo "[$$new_version]: $(GIT__GIT_REPOSITORY)/compare/v$$previos_version...v$$new_version \"v$$new_version\"" >> CHANGELOG.md; \
 	fi; \
 	sed -i "/__version__ = /c\__version__ = \"$$new_version\"" nextcloud_contacts_to_gequdio/__init__.py; \
 	echo "Updated version in $(TEXT_BOLD)nextcloud_contacts_to_gequdio/__init__.py$(TEXT_BOLD_END)"; \
@@ -65,38 +93,124 @@ prepare-release:
 		echo "$(TEXT_COLOR_YELLOW)$(TEXT_BOLD)Release Candidate$(TEXT_RESET) version detected!"; \
 	else \
 		echo "$(TEXT_BOLD)Release$(TEXT_BOLD_END) version detected."; \
-		sed -i -E "/$(appname)==/s/==.*/==$$new_version/" README.md; \
-		sed -i -E "\|\[in development\]\: |s|\]\: .*|\]\: $(git_repository)/compare/v$$new_version...HEAD \"In Development\"|g" CHANGELOG.md; \
+		sed -i -E "/$(GENERAL__APPNAME)==/s/==.*/==$$new_version/" README.md; \
+		sed -i -E "\|\[in development\]\: |s|\]\: .*|\]\: $(GIT__GIT_REPOSITORY)/compare/v$$new_version...HEAD \"In Development\"|g" CHANGELOG.md; \
 		echo "Updated version in $(TEXT_BOLD)README.md$(TEXT_BOLD_END)"; \
-	fi;
+	fi; \
+	# Update README.md requirements and changelog sections \
+	/usr/bin/env python3 .make/update_readme_requirements.py; \
+	/usr/bin/env python3 .make/update_readme_changelog.py; \
+	echo "Release preparation complete. Please review the changes and commit them."
 
-PHONY: run
+
+# Debug:
+#    Show parsed config variables
+.PHONY: show-config
+show-config: show-parsed-config-files
+	@echo "$(TEXT_BOLD)Parsed variables from parsed config files (NAME = VALUE):$(TEXT_RESET)"
+	@echo ""
+	@$(foreach var, $(ConfigVars), printf "%s = %s\n" "$(var)" "$($(var))";)
+	@echo ""
+	@$(VENV_CHECK)
+
+# Debug:
+#    Show which config files were parsed and in what order
+#    Whether they were found or missing
+#    Which variables were overridden in the override file (if present)
+.PHONY: show-parsed-config-files
+show-parsed-config-files:
+	@echo ""
+	@echo "$(TEXT_BOLD)Config files parsed (first -> last):$(TEXT_RESET)"
+	@printf "  %s\n" $(ParsedConfigFiles)
+	@echo ""
+	@if [ -f "$(ConfigFile)" ]; then \
+		echo "Base config: $(ConfigFile) (found)"; \
+	else \
+		echo "Base config: $(ConfigFile) (missing)"; \
+	fi
+	@if [ -f "$(ConfigFileOverride)" ]; then \
+		echo "Override config (optional): $(ConfigFileOverride) (found)"; \
+	else \
+		echo "Override config (optional): $(ConfigFileOverride) (not present)"; \
+	fi
+	@echo ""
+	@# Print variables that were overridden in the override file
+	@{ \
+		set -euo pipefail; \
+		base="$(ConfigFile)"; \
+		override="$(ConfigFileOverride)"; \
+		base_tmp=$$(mktemp); \
+		ovr_tmp=$$(mktemp); \
+		/usr/bin/env python3 .make/parse_config.py --mode=pair "$$base" > "$$base_tmp"; \
+		if [ -f "$$override" ]; then \
+			/usr/bin/env python3 .make/parse_config.py --mode=pair "$$override" > "$$ovr_tmp"; \
+			if [ -s "$$ovr_tmp" ]; then \
+				echo "$(TEXT_UNDERLINE)Overridden variables:$(TEXT_RESET)"; \
+				base_sorted="$$base_tmp.sorted"; \
+				ovr_sorted="$$ovr_tmp.sorted"; \
+				sort "$$base_tmp" > "$$base_sorted"; \
+				sort "$$ovr_tmp" > "$$ovr_sorted"; \
+				join -t= -o 0,1.2,2.2 "$$base_sorted" "$$ovr_sorted" 2>/dev/null | while IFS='=' read -r name baseval ovrval; do \
+					if [ "$$baseval" != "$$ovrval" ]; then \
+						echo "- $$name"; \
+						echo "    Base: $$baseval"; \
+						echo "    Override: $$ovrval"; \
+						echo "    Final: $$ovrval"; \
+						echo ""; \
+					fi; \
+				done; \
+				# Report variables that exist only in the override (new variables) \
+				only_ovr_tmp=$$(mktemp); \
+				join -t= -v2 "$$base_sorted" "$$ovr_sorted" > "$$only_ovr_tmp" 2>/dev/null || true; \
+				if [ -s "$$only_ovr_tmp" ]; then \
+					echo "$(TEXT_UNDERLINE)New Variables (Only in Override):$(TEXT_RESET)"; \
+					while IFS='=' read -r name val; do \
+						echo "- $$name"; \
+						echo "    Value: $$val"; \
+						echo ""; \
+					done < "$$only_ovr_tmp"; \
+				fi; \
+				rm -f "$$only_ovr_tmp"; \
+			else \
+				echo "  (Override config file present but no variables overridden)"; \
+				echo ""; \
+			fi; \
+		else \
+			echo "  (No override config file present)"; \
+			echo ""; \
+		fi; \
+		rm -f "$$base_tmp" "$$ovr_tmp" "$$base_tmp.sorted" "$$ovr_tmp.sorted"; \
+	}
+
+.PHONY: run
 run: check-python-venv
-	@echo "Running $(TEXT_BOLD)$(appname_verbose)$(TEXT_BOLD_END)…"
+	@echo "Running $(TEXT_BOLD)$(GENERAL__APPNAME_VERBOSE)$(TEXT_BOLD_END)…"
 	@python -m nextcloud_contacts_to_gequdio.nextcloud_to_gequdio
-
-PHONY: dev-install
-dev-install: check-python-venv
-	@echo "Installing $(TEXT_BOLD)$(appname_verbose)$(TEXT_BOLD_END) for development…"
-	@pip install -e .[development]
 
 # Help
 .PHONY: help
 help::
 	@echo ""
-	@echo "$(TEXT_BOLD)$(appname_verbose)$(TEXT_BOLD_END) Makefile"
+	@echo "$(TEXT_BOLD)$(GENERAL__APPNAME_VERBOSE)$(TEXT_BOLD_END) Makefile"
 	@echo ""
 	@echo "$(TEXT_BOLD)Usage:$(TEXT_BOLD_END)"
 	@echo "  make [command]"
 	@echo ""
 	@echo "$(TEXT_BOLD)Commands:$(TEXT_BOLD_END)"
 	@echo "  $(TEXT_UNDERLINE)General:$(TEXT_UNDERLINE_END)"
-	@echo "    dev-install                 Install the application in development mode."
 	@echo "    help                        Show this help message"
 	@echo "    prepare-release             Prepare a release and update the version in 'nextcloud_contacts_to_gequdio/__init__.py'."
 	@echo "                                Please make sure to update the 'CHANGELOG.md' file accordingly."
 	@echo "    run                         Run the application."
 	@echo ""
 
+# Catchall for unknown commands to fail gracefully
+.DEFAULT:
+	@true
+
 # Include the configurations
 include .make/conf.d/*.mk
+
+# Append warning about Python virtual environment if not active at the end of the help message
+help::
+	@$(VENV_CHECK)
