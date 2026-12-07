@@ -38,6 +38,12 @@ optional-dependencies.development = [
     "pytest>=7",
     "pytest-cov",
 ]
+urls.Changelog = "https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/blob/master/CHANGELOG.md"
+urls.Codecov = "https://codecov.io/gh/ppfeufer/nextcloud-contacts-to-gequdio"
+urls.Documentation = "https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/blob/master/README.md"
+urls.Donation = "https://ko-fi.com/ppfeufer"
+urls.GitHub = "https://github.com/ppfeufer/nextcloud-contacts-to-gequdio"
+urls.Tracker = "https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/issues"
 scripts.nextcloud-contacts-to-gequdio = "nextcloud_contacts_to_gequdio.nextcloud_to_gequdio:main"
 
 [tool.hatch]
