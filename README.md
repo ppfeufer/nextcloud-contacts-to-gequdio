@@ -22,8 +22,8 @@ ______________________________________________________________________
 - [Installation and Usage](#installation-and-usage)
 - [Importing Contacts to Your Gequdio Phone](#importing-contacts-to-your-gequdio-phone)
 - [Changelog](#changelog)
-  - [3.0.0 - 2026-06-12](#300---2026-06-12)
-    - [Added](#added)
+  - [3.1.0 - 2026-12-07](#310---2026-12-07)
+    - [Removed](#removed)
 
 <!-- mdformat-toc end -->
 
@@ -54,7 +54,7 @@ ______________________________________________________________________
   ```
 - Install the package using pip:
   ```bash
-  pip install nextcloud-contacts-to-gequdio==3.0.0
+  pip install nextcloud-contacts-to-gequdio==3.1.0
   ```
 - Copy the settings file and modify it with your details:
   ```bash
@@ -103,11 +103,11 @@ make it accessible to your phone.
 
 ## Changelog<a name="changelog"></a>
 
-### [3.0.0](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v2.0.2...v3.0.0) - 2026-06-12<a name="300---2026-06-12"></a>
+### [3.1.0](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.0.0...v3.1.0) - 2026-12-07<a name="310---2026-12-07"></a>
 
-#### Added<a name="added"></a>
+#### Removed<a name="removed"></a>
 
-- Python 3.14 compatibility/support
+- Support for Python 3.10 and 3.11
 
 See the [full changelog](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/blob/master/CHANGELOG.md).
 
