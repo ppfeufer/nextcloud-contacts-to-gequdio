@@ -40,7 +40,7 @@ ______________________________________________________________________
 | Requirement                                    | Version constraint |
 | ---------------------------------------------- | ------------------ |
 | Python                                         | `>=3.12,<3.15`     |
-| [requests](https://pypi.org/project/requests/) | —                  |
+| [Requests](https://pypi.org/project/requests/) | —                  |
 
 <!-- requirements:generated:end -->
 

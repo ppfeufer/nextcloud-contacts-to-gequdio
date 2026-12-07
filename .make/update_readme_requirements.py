@@ -19,14 +19,7 @@ START_MARKER = "<!-- requirements:generated:start -->"
 END_MARKER = "<!-- requirements:generated:end -->"
 
 # Mapping of known package names to their display names
-DEPENDENCY_NAMES = {
-    "allianceauth": "Alliance Auth",
-    "celery": "Celery",
-    "django-ckeditor-5": "Django CKEditor 5",
-    "django-esi": "Django ESI",
-    "django-eveonline-sde": "Django EVEOnline SDE",
-    "unidecode": "Unidecode",
-}
+DEPENDENCY_NAMES = {"requests": "Requests"}
 
 
 def parse_requirement(
