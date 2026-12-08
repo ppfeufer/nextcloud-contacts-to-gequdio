@@ -88,3 +88,22 @@ messages_control.disable = [
     "ungrouped-imports",
     "wrong-import-position",
 ]
+
+[tool.coverage]
+run.source = [ "nextcloud_contacts_to_gequdio" ]
+run.branch = true
+report.omit = [
+    "*/migrations/*",
+    "*/scripts/*",
+    "*/tests.py",
+    "*/tests/*",
+    "doc/*",
+    "setup.py",
+]
+report.exclude_lines = [
+    "if __name__ == .__main__.:",
+    "if self.debug:",
+    "pragma: no cover",
+    "raise NotImplementedError",
+]
+report.ignore_errors = true
