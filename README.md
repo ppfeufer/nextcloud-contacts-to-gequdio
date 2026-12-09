@@ -21,9 +21,10 @@ ______________________________________________________________________
 - [Requirements](#requirements)
 - [Installation and Usage](#installation-and-usage)
 - [Importing Contacts to Your Gequdio Phone](#importing-contacts-to-your-gequdio-phone)
+- [Update](#update)
 - [Changelog](#changelog)
-  - [3.2.0 - 2026-12-09](#320---2026-12-09)
-    - [Added](#added)
+  - [3.2.1 - 2026-12-09](#321---2026-12-09)
+    - [Changed](#changed)
 
 <!-- mdformat-toc end -->
 
@@ -40,13 +41,17 @@ ______________________________________________________________________
 | Requirement                                    | Version constraint |
 | ---------------------------------------------- | ------------------ |
 | Python                                         | `>=3.12,<3.15`     |
-| [Requests](https://pypi.org/project/requests/) | —                  |
+| [Requests](https://pypi.org/project/requests/) | `>=2.34.2`         |
 
 <!-- requirements:generated:end -->
 
 ## Installation and Usage<a name="installation-and-usage"></a>
 
-- Ensure you have Python 3.12 or higher installed on your system.
+- Ensure you meet the Python version requirement (see above). You can check your Python
+  version with:
+  ```bash
+  python3 --version
+  ```
 - Create a virtual environment and activate it:
   ```bash
   python3 -m venv venv
@@ -54,12 +59,15 @@ ______________________________________________________________________
   ```
 - Install the package using pip:
   ```bash
-  pip install nextcloud-contacts-to-gequdio==3.2.0
+  pip install nextcloud-contacts-to-gequdio==3.2.1
   ```
 - Copy the settings file and modify it with your details:
   ```bash
-  wget https://raw.githubusercontent.com/ppfeufer/nextcloud-contacts-to-gequdio/refs/heads/master/nextcloud_contacts_to_gequdio/settings.ini.example
-  mv settings.ini.example settings.ini
+  # With wget
+  wget -O settings.ini https://raw.githubusercontent.com/ppfeufer/nextcloud-contacts-to-gequdio/refs/heads/master/nextcloud_contacts_to_gequdio/settings.ini.example
+
+  # With curl
+  curl -o settings.ini https://raw.githubusercontent.com/ppfeufer/nextcloud-contacts-to-gequdio/refs/heads/master/nextcloud_contacts_to_gequdio/settings.ini.example
   ```
   You should now have the following structure:
   ```
@@ -99,18 +107,24 @@ make it accessible to your phone.
 - Import the generated `gequdio.xml` file into your GEQUDIO phone as per its instructions.
 - Enjoy your synchronized contacts!
 
+## Update<a name="update"></a>
+
+To update the script to the latest version, activate your virtual environment and run:
+
+```bash
+pip install --upgrade nextcloud-contacts-to-gequdio
+```
+
 <!-- changelog:generated:start -->
 
 ## Changelog<a name="changelog"></a>
 
-### [3.2.0](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.1.0...v3.2.0) - 2026-12-09<a name="320---2026-12-09"></a>
+### [3.2.1](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.2.0...v3.2.1) - 2026-12-09<a name="321---2026-12-09"></a>
 
-#### Added<a name="added"></a>
+#### Changed<a name="changed"></a>
 
-- Some comments to the `settings.ini` file to clarify the purpose of each setting and
-  its default value
-- `verify_ssl` option in the settings file to allow users to disable SSL verification
-  if needed (not recommended) - Optional (Default: True)
+- Force `requests` dependency upgrade to >=2.34.2 as it's generally a good habit to
+  keep dependencies updated
 
 See the [full changelog](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/blob/master/CHANGELOG.md).
 
