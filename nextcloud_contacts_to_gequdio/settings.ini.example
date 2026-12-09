@@ -3,3 +3,4 @@ url =
 user =
 password =
 addressbook = contacts
+verify_ssl = True

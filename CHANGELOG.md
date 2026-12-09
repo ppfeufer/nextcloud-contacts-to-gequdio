@@ -43,6 +43,11 @@ Section Order:
 
 <!-- Your changes go here -->
 
+### Added
+
+- `verify_ssl` option in the settings file to allow users to disable SSL verification
+  if needed (not recommended) - Optional (Default: True)
+
 ## [3.1.0] - 2026-12-07
 
 ### Removed
