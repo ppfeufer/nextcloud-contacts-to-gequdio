@@ -22,8 +22,8 @@ ______________________________________________________________________
 - [Installation and Usage](#installation-and-usage)
 - [Importing Contacts to Your Gequdio Phone](#importing-contacts-to-your-gequdio-phone)
 - [Changelog](#changelog)
-  - [3.2.0 - 2026-12-09](#320---2026-12-09)
-    - [Added](#added)
+  - [3.2.1 - 2026-12-09](#321---2026-12-09)
+    - [Changed](#changed)
 
 <!-- mdformat-toc end -->
 
@@ -40,7 +40,7 @@ ______________________________________________________________________
 | Requirement                                    | Version constraint |
 | ---------------------------------------------- | ------------------ |
 | Python                                         | `>=3.12,<3.15`     |
-| [Requests](https://pypi.org/project/requests/) | —                  |
+| [Requests](https://pypi.org/project/requests/) | `>=2.34.2`         |
 
 <!-- requirements:generated:end -->
 
@@ -54,7 +54,7 @@ ______________________________________________________________________
   ```
 - Install the package using pip:
   ```bash
-  pip install nextcloud-contacts-to-gequdio==3.2.0
+  pip install nextcloud-contacts-to-gequdio==3.2.1
   ```
 - Copy the settings file and modify it with your details:
   ```bash
@@ -103,14 +103,12 @@ make it accessible to your phone.
 
 ## Changelog<a name="changelog"></a>
 
-### [3.2.0](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.1.0...v3.2.0) - 2026-12-09<a name="320---2026-12-09"></a>
+### [3.2.1](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.2.0...v3.2.1) - 2026-12-09<a name="321---2026-12-09"></a>
 
-#### Added<a name="added"></a>
+#### Changed<a name="changed"></a>
 
-- Some comments to the `settings.ini` file to clarify the purpose of each setting and
-  its default value
-- `verify_ssl` option in the settings file to allow users to disable SSL verification
-  if needed (not recommended) - Optional (Default: True)
+- Force `requests` dependency upgrade to >=2.34.2 as it's generally a good habit to
+  keep dependencies updated
 
 See the [full changelog](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/blob/master/CHANGELOG.md).
 

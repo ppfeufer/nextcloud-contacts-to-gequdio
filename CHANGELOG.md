@@ -43,6 +43,8 @@ Section Order:
 
 <!-- Your changes go here -->
 
+## [3.2.1] - 2026-12-09
+
 ### Changed
 
 - Force `requests` dependency upgrade to >=2.34.2 as it's generally a good habit to
@@ -152,6 +154,7 @@ Section Order:
 [3.0.0]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v2.0.2...v3.0.0 "v3.0.0"
 [3.1.0]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.0.0...v3.1.0 "v3.1.0"
 [3.2.0]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.1.0...v3.2.0 "v3.2.0"
-[in development]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.2.0...HEAD "In Development"
+[3.2.1]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.2.0...v3.2.1 "v3.2.1"
+[in development]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.2.1...HEAD "In Development"
 [keep a changelog]: https://keepachangelog.com/en/1.0.0/ "Keep a Changelog"
 [semantic versioning]: https://semver.org/spec/v2.0.0.html "Semantic Versioning"
