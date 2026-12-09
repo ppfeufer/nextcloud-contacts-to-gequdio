@@ -92,7 +92,7 @@ class NextcloudWebDAVClient:
         """
 
         self.base_url = urljoin(
-            url.rstrip("/") + "/",
+            url.rstrip("/") + "/",  # Ensure trailing slash for proper URL joining
             f"remote.php/dav/addressbooks/users/{username}/{addressbook}/",
         )
         self.session = requests.Session()
