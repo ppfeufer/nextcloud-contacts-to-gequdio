@@ -21,6 +21,7 @@ ______________________________________________________________________
 - [Requirements](#requirements)
 - [Installation and Usage](#installation-and-usage)
 - [Importing Contacts to Your Gequdio Phone](#importing-contacts-to-your-gequdio-phone)
+- [Update](#update)
 - [Changelog](#changelog)
   - [3.2.1 - 2026-12-09](#321---2026-12-09)
     - [Changed](#changed)
@@ -46,7 +47,11 @@ ______________________________________________________________________
 
 ## Installation and Usage<a name="installation-and-usage"></a>
 
-- Ensure you have Python 3.12 or higher installed on your system.
+- Ensure you meet the Python version requirement (see above). You can check your Python
+  version with:
+  ```bash
+  python3 --version
+  ```
 - Create a virtual environment and activate it:
   ```bash
   python3 -m venv venv
@@ -58,8 +63,11 @@ ______________________________________________________________________
   ```
 - Copy the settings file and modify it with your details:
   ```bash
-  wget https://raw.githubusercontent.com/ppfeufer/nextcloud-contacts-to-gequdio/refs/heads/master/nextcloud_contacts_to_gequdio/settings.ini.example
-  mv settings.ini.example settings.ini
+  # With wget
+  wget -O settings.ini https://raw.githubusercontent.com/ppfeufer/nextcloud-contacts-to-gequdio/refs/heads/master/nextcloud_contacts_to_gequdio/settings.ini.example
+
+  # With curl
+  curl -o settings.ini https://raw.githubusercontent.com/ppfeufer/nextcloud-contacts-to-gequdio/refs/heads/master/nextcloud_contacts_to_gequdio/settings.ini.example
   ```
   You should now have the following structure:
   ```
@@ -98,6 +106,14 @@ make it accessible to your phone.
 
 - Import the generated `gequdio.xml` file into your GEQUDIO phone as per its instructions.
 - Enjoy your synchronized contacts!
+
+## Update<a name="update"></a>
+
+To update the script to the latest version, activate your virtual environment and run:
+
+```bash
+pip install --upgrade nextcloud-contacts-to-gequdio
+```
 
 <!-- changelog:generated:start -->
 
