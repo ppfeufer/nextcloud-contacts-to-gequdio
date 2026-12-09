@@ -43,6 +43,11 @@ Section Order:
 
 <!-- Your changes go here -->
 
+### Changed
+
+- Force `requests` dependency upgrade to >=2.34.2 as it's generally a good habit to
+  keep dependencies updated
+
 ## [3.2.0] - 2026-12-09
 
 ### Added
