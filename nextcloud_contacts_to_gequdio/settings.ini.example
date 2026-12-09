@@ -1,6 +1,19 @@
+; This is the settings file for the Nextcloud Contacts to Gequdio script.
+; Please fill in the required fields below with your Nextcloud instance details.
+
+
 [nextcloud]
+; The URL to your Nextcloud instance (e.g., https://nextcloud.example.com) - Required
 url =
+
+; The username to authenticate with Nextcloud - Required
 user =
+
+; The password to authenticate with Nextcloud - Required
 password =
+
+; The name of the address book to fetch contacts from - Optional (Default: contacts)
 addressbook = contacts
+
+; Set to False to disable SSL verification (not recommended) - Optional (Default: True)
 verify_ssl = True

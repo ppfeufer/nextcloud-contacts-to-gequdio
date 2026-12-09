@@ -45,6 +45,8 @@ Section Order:
 
 ### Added
 
+- Some comments to the `settings.ini` file to clarify the purpose of each setting and
+  its default value
 - `verify_ssl` option in the settings file to allow users to disable SSL verification
   if needed (not recommended) - Optional (Default: True)
 
