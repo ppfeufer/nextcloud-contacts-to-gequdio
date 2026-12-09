@@ -1,3 +1,7 @@
+"""
+Test cases for the Nextcloud Contacts to GEQUDIO XML generation and related functionality.
+"""
+
 # Standard Library
 import re
 import xml.etree.ElementTree as ET
@@ -563,7 +567,7 @@ class TestNextcloudWebDAVClientDownloadAllContacts:
             url=client.base_url,
             data=ANY,
             headers=ANY,
-            verify=client.verify,
+            verify=client.verify_ssl,
         )
 
     def test_handles_empty_addressbook_response(self, monkeypatch):
@@ -600,7 +604,7 @@ class TestNextcloudWebDAVClientDownloadAllContacts:
             url=client.base_url,
             data=ANY,
             headers=ANY,
-            verify=client.verify,
+            verify=client.verify_ssl,
         )
 
     def test_handles_non_multistatus_xml_returns_empty_list(self, monkeypatch):
@@ -1294,6 +1298,14 @@ class TestMain:
     def test_executes_successfully_with_valid_settings_and_contacts(
         self, mock_client_class, mock_load_settings
     ):
+        """
+        Test that the main function executes successfully with valid settings and contacts.
+
+        :param mock_client_class:
+        :param mock_load_settings:
+        :return:
+        """
+
         mock_load_settings.return_value = {
             "url": "https://example.com",
             "username": "user",
@@ -1324,9 +1336,53 @@ class TestMain:
         "nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.sys.path",
         ["/path/to/venv/bin"],
     )
+    def test_preserves_disabled_ssl_verification(
+        self, mock_client_class, mock_load_settings
+    ):
+        """
+        Test that the main function preserves the disabled SSL verification setting.
+
+        :param mock_client_class:
+        :param mock_load_settings:
+        :return:
+        """
+
+        mock_load_settings.return_value = {
+            "url": "https://example.com",
+            "username": "user",
+            "password": "pass",
+            "addressbook": "contacts",
+            "verify_ssl": False,
+        }
+        mock_client_class.return_value.download_all_contacts.return_value = []
+
+        main()
+
+        mock_client_class.assert_called_once_with(
+            url="https://example.com",
+            username="user",
+            password="pass",
+            addressbook="contacts",
+            verify_ssl=False,
+        )
+
+    @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.load_settings")
+    @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.NextcloudWebDAVClient")
+    @patch(
+        "nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.sys.path",
+        ["/path/to/venv/bin"],
+    )
     def test_raises_error_when_settings_file_is_missing(
         self, mock_client_class, mock_load_settings
     ):
+        """
+        Test that the main function raises a FileNotFoundError when the settings file is missing.
+
+        :param mock_client_class:
+        :param mock_load_settings:
+        :return:
+        """
+
         mock_load_settings.side_effect = FileNotFoundError("Settings file not found")
 
         with pytest.raises(FileNotFoundError, match="Settings file not found"):
@@ -1344,6 +1400,14 @@ class TestMain:
     def test_raises_error_when_settings_file_is_invalid(
         self, mock_client_class, mock_load_settings
     ):
+        """
+        Test that the main function raises a KeyError when the settings file is invalid.
+
+        :param mock_client_class:
+        :param mock_load_settings:
+        :return:
+        """
+
         mock_load_settings.side_effect = KeyError("Missing 'nextcloud' section")
 
         with pytest.raises(KeyError, match="Missing 'nextcloud' section"):
@@ -1361,6 +1425,14 @@ class TestMain:
     def test_handles_no_contacts_fetched_gracefully(
         self, mock_client_class, mock_load_settings
     ):
+        """
+        Test that the main function handles the case where no contacts are fetched gracefully.
+
+        :param mock_client_class:
+        :param mock_load_settings:
+        :return:
+        """
+
         mock_load_settings.return_value = {
             "url": "https://example.com",
             "username": "user",
@@ -1388,6 +1460,14 @@ class TestMain:
     def test_resolves_venv_path_correctly_when_sys_path_points_to_bin_directory(
         self, mock_client_class, mock_load_settings
     ):
+        """
+        Test that the main function resolves the settings file path correctly when sys.path points to a virtual environment's bin directory.
+
+        :param mock_client_class:
+        :param mock_load_settings:
+        :return:
+        """
+
         mock_load_settings.return_value = {
             "url": "https://example.com",
             "username": "user",
@@ -1411,6 +1491,14 @@ class TestMain:
     def test_resolves_venv_path_correctly_when_sys_path_points_to_venv_directory(
         self, mock_client_class, mock_load_settings
     ):
+        """
+        Test that the main function resolves the settings file path correctly when sys.path points to a virtual environment's root directory.
+
+        :param mock_client_class:
+        :param mock_load_settings:
+        :return:
+        """
+
         mock_load_settings.return_value = {
             "url": "https://example.com",
             "username": "user",

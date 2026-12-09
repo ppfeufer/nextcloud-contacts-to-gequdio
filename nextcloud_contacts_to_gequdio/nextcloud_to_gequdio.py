@@ -97,7 +97,7 @@ class NextcloudWebDAVClient:
         )
         self.session = requests.Session()
         self.session.auth = HTTPBasicAuth(username=username, password=password)
-        self.verify = verify_ssl
+        self.verify_ssl = verify_ssl
 
     @staticmethod
     def _get_user_agent() -> str:
@@ -298,7 +298,7 @@ class NextcloudWebDAVClient:
             url=self.base_url,
             data=body.encode("utf-8"),
             headers=headers,
-            verify=self.verify,
+            verify=self.verify_ssl,
         )
 
         resp.raise_for_status()
@@ -400,12 +400,17 @@ def main():
     settings_path = Path(venv_path).parent / "settings.ini"
     cfg = load_settings(str(settings_path))
 
+    client_settings = {
+        "url": cfg["url"],
+        "username": cfg["username"],
+        "password": cfg["password"],
+        "addressbook": cfg["addressbook"],
+    }
+    if "verify_ssl" in cfg:
+        client_settings["verify_ssl"] = cfg["verify_ssl"]
+
     client = NextcloudWebDAVClient(
-        url=cfg["url"],
-        username=cfg["username"],
-        password=cfg["password"],
-        addressbook=cfg["addressbook"],
-        # verify_ssl=cfg["verify_ssl"],
+        **client_settings,
     )
     contacts = client.download_all_contacts()
 
