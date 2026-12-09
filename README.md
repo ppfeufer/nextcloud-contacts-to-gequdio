@@ -22,8 +22,8 @@ ______________________________________________________________________
 - [Installation and Usage](#installation-and-usage)
 - [Importing Contacts to Your Gequdio Phone](#importing-contacts-to-your-gequdio-phone)
 - [Changelog](#changelog)
-  - [3.1.0 - 2026-12-07](#310---2026-12-07)
-    - [Removed](#removed)
+  - [3.2.0 - 2026-12-09](#320---2026-12-09)
+    - [Added](#added)
 
 <!-- mdformat-toc end -->
 
@@ -54,7 +54,7 @@ ______________________________________________________________________
   ```
 - Install the package using pip:
   ```bash
-  pip install nextcloud-contacts-to-gequdio==3.1.0
+  pip install nextcloud-contacts-to-gequdio==3.2.0
   ```
 - Copy the settings file and modify it with your details:
   ```bash
@@ -103,11 +103,14 @@ make it accessible to your phone.
 
 ## Changelog<a name="changelog"></a>
 
-### [3.1.0](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.0.0...v3.1.0) - 2026-12-07<a name="310---2026-12-07"></a>
+### [3.2.0](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.1.0...v3.2.0) - 2026-12-09<a name="320---2026-12-09"></a>
 
-#### Removed<a name="removed"></a>
+#### Added<a name="added"></a>
 
-- Support for Python 3.10 and 3.11
+- Some comments to the `settings.ini` file to clarify the purpose of each setting and
+  its default value
+- `verify_ssl` option in the settings file to allow users to disable SSL verification
+  if needed (not recommended) - Optional (Default: True)
 
 See the [full changelog](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/blob/master/CHANGELOG.md).
 
