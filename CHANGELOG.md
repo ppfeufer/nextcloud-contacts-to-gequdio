@@ -43,6 +43,10 @@ Section Order:
 
 <!-- Your changes go here -->
 
+### Added
+
+- Support for Python 3.15
+
 ### Changed
 
 - User Agent corrected
