@@ -43,6 +43,11 @@ Section Order:
 
 <!-- Your changes go here -->
 
+### Changed
+
+- Moved the `load_settings` method to the `NextcloudWebDAVClient` class for better
+  encapsulation and organization of settings-related functionality
+
 ## [3.2.1] - 2026-12-09
 
 ### Changed
