@@ -26,70 +26,25 @@ from requests.auth import HTTPBasicAuth
 from nextcloud_contacts_to_gequdio import __github_repo__, __version__
 
 
-def load_settings(path: str) -> dict:
-    """
-    Loads Nextcloud connection settings from an INI file.
-
-    :param path: Path to the INI file.
-    :type path: str
-    :return: Dictionary with settings: url, username, password, addressbook, verify_ssl
-    :rtype: dict
-    """
-
-    config = configparser.ConfigParser()
-    settings_file = Path(path)
-
-    if not settings_file.exists():
-        raise FileNotFoundError(f"Settings file not found: {settings_file}")
-
-    config.read(settings_file)
-
-    if "nextcloud" not in config:
-        raise KeyError(f"Missing 'nextcloud' section in {settings_file}")
-
-    section = config["nextcloud"]
-
-    # Set default addressbook if not provided
-    addressbook = section.get("addressbook", fallback="contacts")
-    if addressbook is None or not addressbook.strip():
-        addressbook = "contacts"
-
-    return {
-        "url": section.get("url"),
-        "username": section.get("user"),
-        "password": section.get("password"),
-        "addressbook": addressbook,
-        "verify_ssl": section.getboolean("verify_ssl", True),
-    }
-
-
 class NextcloudWebDAVClient:
     """
     Minimal WebDAV client for Nextcloud Contacts.
     """
 
-    def __init__(  # pylint: disable=too-many-arguments, too-many-positional-arguments
-        self,
-        url: str,
-        username: str,
-        password: str,
-        addressbook: str = "contacts",
-        verify_ssl: bool = True,
-    ):
+    def __init__(self):
         """
         Initializes the Nextcloud WebDAV client.
-
-        :param url: Nextcloud base URL
-        :type url: str
-        :param username: Username
-        :type username: str
-        :param password: Password
-        :type password: str
-        :param addressbook: Address book name (default: "contacts")
-        :type addressbook: str
-        :param verify_ssl: Whether to verify SSL certificates
-        :type verify_ssl: bool
         """
+
+        self.settings_path = Path(self._get_venv_path()).parent / "settings.ini"
+        self.output_path = self.settings_path.parent / "gequdio.xml"
+
+        settings = self.load_settings(str(self.settings_path))
+        url = settings["url"]
+        username = settings["username"]
+        password = settings["password"]
+        addressbook = settings["addressbook"]
+        verify_ssl = settings["verify_ssl"]
 
         self.base_url = urljoin(
             url.rstrip("/") + "/",  # Ensure trailing slash for proper URL joining
@@ -98,6 +53,62 @@ class NextcloudWebDAVClient:
         self.session = requests.Session()
         self.session.auth = HTTPBasicAuth(username=username, password=password)
         self.verify_ssl = verify_ssl
+
+    @staticmethod
+    def _get_venv_path() -> str:
+        """
+        Returns the Python environment path.
+
+        :return: Python environment path
+        :rtype: str
+        """
+
+        # The first entry in sys.path is usually the python executable directory in the venv.
+        venv_path = sys.path[0]
+        if venv_path.endswith(os.path.sep + "bin"):
+            venv_path = str(Path(venv_path).parent)
+
+        return venv_path
+
+    @staticmethod
+    def load_settings(path: str) -> dict:
+        """
+        Loads Nextcloud connection settings from an INI file.
+
+        :param path: Path to the INI file.
+        :type path: str
+        :return: Dictionary with settings: url, username, password, addressbook, verify_ssl
+        :rtype: dict
+        """
+
+        config = configparser.ConfigParser()
+        settings_file = Path(path)
+
+        if not settings_file.exists():
+            raise FileNotFoundError(f"Settings file not found: {settings_file}")
+
+        config.read(settings_file)
+
+        if "nextcloud" not in config:
+            raise KeyError(f"Missing 'nextcloud' section in {settings_file}")
+
+        section = config["nextcloud"]
+        addressbook = (
+            section.get("addressbook", fallback="contacts").strip() or "contacts"
+        )
+
+        # print(f"Loaded settings from {settings_file}:")
+        # print(f"  URL: {section.get('url')}")
+        # print(f"  Username: {section.get('user')}")
+        # print(f"  Addressbook: {addressbook}")
+
+        return {
+            "url": section.get("url"),
+            "username": section.get("user"),
+            "password": section.get("password"),
+            "addressbook": addressbook,
+            "verify_ssl": section.getboolean("verify_ssl", True),
+        }
 
     @staticmethod
     def _get_user_agent() -> str:
@@ -391,34 +402,12 @@ def main():
     :rtype:
     """
 
-    # The first entry in sys.path is usually the python executable directory in the venv.
-    venv_path = sys.path[0]
-    if venv_path.endswith(os.path.sep + "bin"):
-        venv_path = str(Path(venv_path).parent)
-
-    # Load settings from INI file
-    settings_path = Path(venv_path).parent / "settings.ini"
-    cfg = load_settings(str(settings_path))
-
-    client_settings = {
-        "url": cfg["url"],
-        "username": cfg["username"],
-        "password": cfg["password"],
-        "addressbook": cfg["addressbook"],
-    }
-    if "verify_ssl" in cfg:
-        client_settings["verify_ssl"] = cfg["verify_ssl"]
-
-    client = NextcloudWebDAVClient(
-        **client_settings,
-    )
+    client = NextcloudWebDAVClient()
     contacts = client.download_all_contacts()
 
     print(f"Fetched {len(contacts)} contacts from Nextcloud.\n")
 
-    client.create_gequdio_contact_xml(
-        contacts, write_path=str(Path(venv_path).parent / "gequdio.xml")
-    )
+    client.create_gequdio_contact_xml(contacts, write_path=str(client.output_path))
 
 
 if __name__ == "__main__":

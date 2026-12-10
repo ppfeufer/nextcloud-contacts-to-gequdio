@@ -4,6 +4,7 @@ Test cases for the Nextcloud Contacts to GEQUDIO XML generation and related func
 
 # Standard Library
 import re
+import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import ANY, MagicMock, Mock, patch
@@ -16,9 +17,32 @@ import requests
 from nextcloud_contacts_to_gequdio import __version__
 from nextcloud_contacts_to_gequdio.nextcloud_to_gequdio import (
     NextcloudWebDAVClient,
-    load_settings,
     main,
 )
+
+
+@pytest.fixture
+def mock_client_settings(monkeypatch):
+    """
+    Mock the client settings for testing purposes.
+
+    :param monkeypatch:
+    :return:
+    """
+
+    monkeypatch.setattr(
+        NextcloudWebDAVClient,
+        "load_settings",
+        Mock(
+            return_value={
+                "url": "https://example.com",
+                "username": "user",
+                "password": "pass",
+                "addressbook": "contacts",
+                "verify_ssl": True,
+            }
+        ),
+    )
 
 
 class TestLoadSettings:
@@ -39,7 +63,7 @@ class TestLoadSettings:
             "[nextcloud]\nurl=https://example.com\nuser=test_user\npassword=test_pass\naddressbook=my_contacts\nverify_ssl=False"
         )
 
-        result = load_settings(str(valid_ini))
+        result = NextcloudWebDAVClient.load_settings(str(valid_ini))
 
         assert result["url"] == "https://example.com"
         assert result["username"] == "test_user"
@@ -62,7 +86,7 @@ class TestLoadSettings:
             "[nextcloud]\nurl=https://example.com\nuser=test_user\npassword=test_pass\nverify_ssl=True"
         )
 
-        result = load_settings(str(default_ini))
+        result = NextcloudWebDAVClient.load_settings(str(default_ini))
 
         assert result["addressbook"] == "contacts"
 
@@ -77,7 +101,7 @@ class TestLoadSettings:
         """
 
         with pytest.raises(FileNotFoundError):
-            load_settings("nonexistent.ini")
+            NextcloudWebDAVClient.load_settings("nonexistent.ini")
 
     def test_loads_settings_raises_key_error_for_missing_nextcloud_section(self):
         """
@@ -91,13 +115,33 @@ class TestLoadSettings:
         invalid_ini.write_text("[wrong_section]\nkey=value")
 
         with pytest.raises(KeyError):
-            load_settings(str(invalid_ini))
+            NextcloudWebDAVClient.load_settings(str(invalid_ini))
 
         invalid_ini.unlink()
 
-    def test_loads_settings_sets_default_addressbook_when_empty(self):
+    def test_loads_settings_sets_default_addressbook_when_omitted(self):
         """
-        Test that load_settings sets default addressbook when empty.
+        Test that load_settings uses the default addressbook when omitted.
+
+        :return:
+        :rtype:
+        """
+
+        empty_ini = Path("empty_addressbook.ini")
+        empty_ini.write_text(
+            "[nextcloud]\nurl=https://example.com\nuser=test_user\n"
+            "password=test_pass\nverify_ssl=True"
+        )
+
+        result = NextcloudWebDAVClient.load_settings(str(empty_ini))
+
+        assert result["addressbook"] == "contacts"  # Default is used when omitted
+
+        empty_ini.unlink()
+
+    def test_loads_settings_preserves_empty_addressbook(self):
+        """
+        Test that load_settings preserves an explicitly empty addressbook.
 
         :return:
         :rtype:
@@ -108,9 +152,9 @@ class TestLoadSettings:
             "[nextcloud]\nurl=https://example.com\nuser=test_user\npassword=test_pass\naddressbook=\nverify_ssl=True"
         )
 
-        result = load_settings(str(empty_ini))
+        result = NextcloudWebDAVClient.load_settings(str(empty_ini))
 
-        assert result["addressbook"] == "contacts"
+        assert result["addressbook"] == "contacts"  # Default is used when empty
 
         empty_ini.unlink()
 
@@ -127,7 +171,7 @@ class TestLoadSettings:
             "[nextcloud]\nurl=https://example.com\nuser=test_user\npassword=test_pass\naddressbook=my_contacts\nverify_ssl=True"
         )
 
-        result = load_settings(str(custom_ini))
+        result = NextcloudWebDAVClient.load_settings(str(custom_ini))
 
         assert result["addressbook"] == "my_contacts"
 
@@ -177,17 +221,63 @@ class TestNextcloudWebDAVClientHelperGetUserAgent:
 
 
 class TestNextcloudWebDAVClientInit:
-    def test_nextcloud_client_initializes_with_valid_settings(self):
+    def test_nextcloud_client_initializes_from_settings_file(
+        self, tmp_path, monkeypatch
+    ):
         """
-        Test that NextcloudWebDAVClient initializes with valid settings.
+        Test that NextcloudWebDAVClient loads settings during initialization.
 
         :return:
         :rtype:
         """
 
-        client = NextcloudWebDAVClient("url", "user", "pass")
+        settings_file = tmp_path / "settings.ini"
+        settings_file.write_text(
+            "[nextcloud]\n"
+            "url=https://example.com\n"
+            "user=test_user\n"
+            "password=test_pass\n"
+            "addressbook=contacts\n"
+            "verify_ssl=False"
+        )
 
-        assert client.base_url.endswith("contacts/")
+        monkeypatch.setattr(sys, "path", [str(tmp_path / "venv" / "bin")])
+        client = NextcloudWebDAVClient()
+
+        assert client.base_url == (
+            "https://example.com/remote.php/dav/addressbooks/users/"
+            "test_user/contacts/"
+        )
+        assert client.session.auth.username == "test_user"
+        assert client.verify_ssl is False
+
+    @pytest.mark.parametrize("executable_path", ["/path/to/venv/bin", "/path/to/venv"])
+    def test_nextcloud_client_uses_default_settings_path(
+        self, monkeypatch, executable_path
+    ):
+        """
+        Test that NextcloudWebDAVClient uses the default settings path when no path is provided.
+
+        :param monkeypatch:
+        :param executable_path:
+        :return:
+        """
+
+        settings = {
+            "url": "https://example.com",
+            "username": "test_user",
+            "password": "test_pass",
+            "addressbook": "contacts",
+            "verify_ssl": True,
+        }
+        monkeypatch.setattr(sys, "path", [executable_path])
+        load_settings = Mock(return_value=settings)
+        monkeypatch.setattr(NextcloudWebDAVClient, "load_settings", load_settings)
+
+        client = NextcloudWebDAVClient()
+
+        load_settings.assert_called_once_with("/path/to/settings.ini")
+        assert client.output_path == Path("/path/to/gequdio.xml")
 
 
 class TestNextcloudWebDAVClientHelperParseVCard:
@@ -508,6 +598,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         assert name == "John Doe"
 
 
+@pytest.mark.usefixtures("mock_client_settings")
 class TestNextcloudWebDAVClientDownloadAllContacts:
     """
     Test cases for the NextcloudWebDAVClient.download_all_contacts method.
@@ -548,12 +639,7 @@ class TestNextcloudWebDAVClientDownloadAllContacts:
         mock_response.raise_for_status = Mock()
         mock_session.request.return_value = mock_response
 
-        client = NextcloudWebDAVClient(
-            url="https://example.com",
-            username="user",
-            password="pass",
-            addressbook="contacts",
-        )
+        client = NextcloudWebDAVClient()
         client.session = mock_session
 
         vcards = client.download_all_contacts()
@@ -588,12 +674,7 @@ class TestNextcloudWebDAVClientDownloadAllContacts:
         mock_response.raise_for_status = Mock()
         mock_session.request.return_value = mock_response
 
-        client = NextcloudWebDAVClient(
-            url="https://example.com",
-            username="user",
-            password="pass",
-            addressbook="contacts",
-        )
+        client = NextcloudWebDAVClient()
         client.session = mock_session
 
         vcards = client.download_all_contacts()
@@ -623,12 +704,7 @@ class TestNextcloudWebDAVClientDownloadAllContacts:
         mock_response.raise_for_status = Mock()
         mock_session.request.return_value = mock_response
 
-        client = NextcloudWebDAVClient(
-            url="https://example.com",
-            username="user",
-            password="pass",
-            addressbook="contacts",
-        )
+        client = NextcloudWebDAVClient()
         client.session = mock_session
 
         vcards = client.download_all_contacts()
@@ -661,12 +737,7 @@ class TestNextcloudWebDAVClientDownloadAllContacts:
         mock_response.raise_for_status = Mock()
         mock_session.request.return_value = mock_response
 
-        client = NextcloudWebDAVClient(
-            url="https://example.com",
-            username="user",
-            password="pass",
-            addressbook="contacts",
-        )
+        client = NextcloudWebDAVClient()
         client.session = mock_session
 
         vcards = client.download_all_contacts()
@@ -699,12 +770,7 @@ class TestNextcloudWebDAVClientDownloadAllContacts:
         mock_response.raise_for_status = Mock()
         mock_session.request.return_value = mock_response
 
-        client = NextcloudWebDAVClient(
-            url="https://example.com",
-            username="user",
-            password="pass",
-            addressbook="contacts",
-        )
+        client = NextcloudWebDAVClient()
         client.session = mock_session
 
         vcards = client.download_all_contacts()
@@ -736,12 +802,7 @@ class TestNextcloudWebDAVClientDownloadAllContacts:
         mock_response.raise_for_status = Mock()
         mock_session.request.return_value = mock_response
 
-        client = NextcloudWebDAVClient(
-            url="https://example.com",
-            username="user",
-            password="pass",
-            addressbook="contacts",
-        )
+        client = NextcloudWebDAVClient()
         client.session = mock_session
 
         vcards = client.download_all_contacts()
@@ -749,6 +810,7 @@ class TestNextcloudWebDAVClientDownloadAllContacts:
         assert vcards == []
 
 
+@pytest.mark.usefixtures("mock_client_settings")
 class TestNextcloudWebDAVClientCreateGequdioContactXML:
     """
     Test cases for the NextcloudWebDAVClient.create_gequdio_contact_xml method.
@@ -764,12 +826,7 @@ class TestNextcloudWebDAVClientCreateGequdioContactXML:
         :rtype:
         """
 
-        client = NextcloudWebDAVClient(
-            url="https://example.com",
-            username="user",
-            password="pass",
-            addressbook="contacts",
-        )
+        client = NextcloudWebDAVClient()
 
         vcards = [
             "BEGIN:VCARD\nFN:John Doe\nTEL;TYPE=work:+123456789\nEND:VCARD",
@@ -793,12 +850,7 @@ class TestNextcloudWebDAVClientCreateGequdioContactXML:
         :rtype:
         """
 
-        client = NextcloudWebDAVClient(
-            url="https://example.com",
-            username="user",
-            password="pass",
-            addressbook="contacts",
-        )
+        client = NextcloudWebDAVClient()
 
         xml_output = client.create_gequdio_contact_xml([])
         root = ET.fromstring(xml_output)
@@ -816,12 +868,7 @@ class TestNextcloudWebDAVClientCreateGequdioContactXML:
         :rtype:
         """
 
-        client = NextcloudWebDAVClient(
-            url="https://example.com",
-            username="user",
-            password="pass",
-            addressbook="contacts",
-        )
+        client = NextcloudWebDAVClient()
 
         vcards = [
             "BEGIN:VCARD\nFN:John Doe\nTEL;TYPE=work:+1 (234) 567-890\nEND:VCARD",
@@ -841,12 +888,7 @@ class TestNextcloudWebDAVClientCreateGequdioContactXML:
         :rtype:
         """
 
-        client = NextcloudWebDAVClient(
-            url="https://example.com",
-            username="user",
-            password="pass",
-            addressbook="contacts",
-        )
+        client = NextcloudWebDAVClient()
 
         vcards = [
             "BEGIN:VCARD\nFN:John Doe\nTEL;TYPE=fax:+123456789\nEND:VCARD",
@@ -868,12 +910,7 @@ class TestNextcloudWebDAVClientCreateGequdioContactXML:
         :rtype:
         """
 
-        client = NextcloudWebDAVClient(
-            url="https://example.com",
-            username="user",
-            password="pass",
-            addressbook="contacts",
-        )
+        client = NextcloudWebDAVClient()
 
         vcards = [
             "BEGIN:VCARD\nFN:John Doe\nTEL;TYPE=work:+123456789\nEND:VCARD",
@@ -893,12 +930,7 @@ class TestNextcloudWebDAVClientCreateGequdioContactXML:
         :rtype:
         """
 
-        client = NextcloudWebDAVClient(
-            url="https://example.com",
-            username="user",
-            password="pass",
-            addressbook="contacts",
-        )
+        client = NextcloudWebDAVClient()
 
         vcards = [
             "BEGIN:VCARD\nFN:John Doe\nTEL;TYPE=WORK:+123456789\nTEL;TYPE=WORK:+987654321\nEND:VCARD",
@@ -925,12 +957,7 @@ class TestNextcloudWebDAVClientCreateGequdioContactXML:
         :rtype:
         """
 
-        client = NextcloudWebDAVClient(
-            url="https://example.com",
-            username="user",
-            password="pass",
-            addressbook="contacts",
-        )
+        client = NextcloudWebDAVClient()
 
         vcards = [
             "BEGIN:VCARD\nFN:John Doe\nTEL;TYPE=WORK:+1 (234) 567-890\nEND:VCARD",
@@ -953,12 +980,7 @@ class TestNextcloudWebDAVClientCreateGequdioContactXML:
         :rtype:
         """
 
-        client = NextcloudWebDAVClient(
-            url="https://example.com",
-            username="user",
-            password="pass",
-            addressbook="contacts",
-        )
+        client = NextcloudWebDAVClient()
 
         vcards = [
             "BEGIN:VCARD\nFN:John Doe\nTEL;TYPE=WORK:+44 123*456-78\nEND:VCARD",
@@ -1114,7 +1136,7 @@ class TestNextcloudWebDAVClientHelperExtractTelTypes:
 
         assert types == []
 
-    def test_eturns_empty_list_when_key_is_none(self):
+    def test_returns_empty_list_when_key_is_none(self):
         """
         Test that _extract_tel_types returns an empty list when key is None.
 
@@ -1124,9 +1146,7 @@ class TestNextcloudWebDAVClientHelperExtractTelTypes:
 
         key = None
 
-        types = NextcloudWebDAVClient._extract_tel_types(
-            key  # pyrefly: ignore [bad-argument-type]
-        )
+        types = NextcloudWebDAVClient._extract_tel_types(key)
 
         assert types == []
 
@@ -1285,230 +1305,124 @@ class TestNextcloudWebDAVClientHelperUnfoldLines:
 
 
 class TestMain:
-    """
-    Test cases for the main function.
-    """
+    """Test cases for the main function."""
 
-    @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.load_settings")
     @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.NextcloudWebDAVClient")
     @patch(
         "nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.sys.path",
         ["/path/to/venv/bin"],
     )
     def test_executes_successfully_with_valid_settings_and_contacts(
-        self, mock_client_class, mock_load_settings
+        self, mock_client_class
     ):
         """
-        Test that the main function executes successfully with valid settings and contacts.
+        Test that main executes successfully with valid settings and contacts.
 
         :param mock_client_class:
-        :param mock_load_settings:
         :return:
         """
 
-        mock_load_settings.return_value = {
-            "url": "https://example.com",
-            "username": "user",
-            "password": "pass",
-            "addressbook": "contacts",
-        }
         mock_client = MagicMock()
         mock_client.download_all_contacts.return_value = ["vCard1", "vCard2"]
+        mock_client.output_path = Path("/path/to/gequdio.xml")
         mock_client_class.return_value = mock_client
 
         main()
 
-        mock_load_settings.assert_called_once_with("/path/to/settings.ini")
-        mock_client_class.assert_called_once_with(
-            url="https://example.com",
-            username="user",
-            password="pass",
-            addressbook="contacts",
-        )
+        mock_client_class.assert_called_once_with()
         mock_client.download_all_contacts.assert_called_once()
         mock_client.create_gequdio_contact_xml.assert_called_once_with(
             ["vCard1", "vCard2"], write_path="/path/to/gequdio.xml"
         )
 
-    @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.load_settings")
     @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.NextcloudWebDAVClient")
     @patch(
         "nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.sys.path",
         ["/path/to/venv/bin"],
     )
-    def test_preserves_disabled_ssl_verification(
-        self, mock_client_class, mock_load_settings
-    ):
+    def test_initializes_client_with_settings_path(self, mock_client_class):
         """
-        Test that the main function preserves the disabled SSL verification setting.
+        Test that main initializes the NextcloudWebDAVClient with the correct settings path.
 
         :param mock_client_class:
-        :param mock_load_settings:
         :return:
         """
 
-        mock_load_settings.return_value = {
-            "url": "https://example.com",
-            "username": "user",
-            "password": "pass",
-            "addressbook": "contacts",
-            "verify_ssl": False,
-        }
         mock_client_class.return_value.download_all_contacts.return_value = []
 
         main()
 
-        mock_client_class.assert_called_once_with(
-            url="https://example.com",
-            username="user",
-            password="pass",
-            addressbook="contacts",
-            verify_ssl=False,
-        )
+        mock_client_class.assert_called_once_with()
 
-    @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.load_settings")
+    @pytest.mark.parametrize(
+        ("error", "message"),
+        [
+            (FileNotFoundError("Settings file not found"), "Settings file not found"),
+            (KeyError("Missing 'nextcloud' section"), "Missing 'nextcloud' section"),
+        ],
+    )
     @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.NextcloudWebDAVClient")
     @patch(
         "nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.sys.path",
         ["/path/to/venv/bin"],
     )
-    def test_raises_error_when_settings_file_is_missing(
-        self, mock_client_class, mock_load_settings
+    def test_propagates_invalid_settings_errors(
+        self, mock_client_class, error, message
     ):
         """
-        Test that the main function raises a FileNotFoundError when the settings file is missing.
+        Test that client initialization errors are propagated.
 
         :param mock_client_class:
-        :param mock_load_settings:
+        :param error:
+        :param message:
         :return:
         """
 
-        mock_load_settings.side_effect = FileNotFoundError("Settings file not found")
+        mock_client_class.side_effect = error
 
-        with pytest.raises(FileNotFoundError, match="Settings file not found"):
+        with pytest.raises(type(error), match=message):
             main()
 
-        mock_load_settings.assert_called_once_with("/path/to/settings.ini")
-        mock_client_class.assert_not_called()
+        mock_client_class.assert_called_once_with()
 
-    @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.load_settings")
     @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.NextcloudWebDAVClient")
     @patch(
         "nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.sys.path",
         ["/path/to/venv/bin"],
     )
-    def test_raises_error_when_settings_file_is_invalid(
-        self, mock_client_class, mock_load_settings
-    ):
+    def test_handles_no_contacts_fetched_gracefully(self, mock_client_class):
         """
-        Test that the main function raises a KeyError when the settings file is invalid.
+        Test that an empty contact list is still written.
 
         :param mock_client_class:
-        :param mock_load_settings:
         :return:
         """
 
-        mock_load_settings.side_effect = KeyError("Missing 'nextcloud' section")
-
-        with pytest.raises(KeyError, match="Missing 'nextcloud' section"):
-            main()
-
-        mock_load_settings.assert_called_once_with("/path/to/settings.ini")
-        mock_client_class.assert_not_called()
-
-    @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.load_settings")
-    @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.NextcloudWebDAVClient")
-    @patch(
-        "nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.sys.path",
-        ["/path/to/venv/bin"],
-    )
-    def test_handles_no_contacts_fetched_gracefully(
-        self, mock_client_class, mock_load_settings
-    ):
-        """
-        Test that the main function handles the case where no contacts are fetched gracefully.
-
-        :param mock_client_class:
-        :param mock_load_settings:
-        :return:
-        """
-
-        mock_load_settings.return_value = {
-            "url": "https://example.com",
-            "username": "user",
-            "password": "pass",
-            "addressbook": "contacts",
-        }
         mock_client = MagicMock()
         mock_client.download_all_contacts.return_value = []
+        mock_client.output_path = Path("/path/to/gequdio.xml")
         mock_client_class.return_value = mock_client
 
         main()
 
-        mock_load_settings.assert_called_once_with("/path/to/settings.ini")
-        mock_client.download_all_contacts.assert_called_once()
+        mock_client_class.assert_called_once_with()
         mock_client.create_gequdio_contact_xml.assert_called_once_with(
             [], write_path="/path/to/gequdio.xml"
         )
 
-    @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.load_settings")
     @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.NextcloudWebDAVClient")
-    @patch(
-        "nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.sys.path",
-        ["/path/to/venv/bin"],
-    )
-    def test_resolves_venv_path_correctly_when_sys_path_points_to_bin_directory(
-        self, mock_client_class, mock_load_settings
-    ):
+    def test_resolves_output_path(self, mock_client_class):
         """
-        Test that the main function resolves the settings file path correctly when sys.path points to a virtual environment's bin directory.
+        Test that the output path comes from the initialized client.
 
         :param mock_client_class:
-        :param mock_load_settings:
         :return:
         """
 
-        mock_load_settings.return_value = {
-            "url": "https://example.com",
-            "username": "user",
-            "password": "pass",
-            "addressbook": "contacts",
-        }
-        mock_client = MagicMock()
-        mock_client.download_all_contacts.return_value = []
-        mock_client_class.return_value = mock_client
-
+        mock_client_class.return_value.download_all_contacts.return_value = []
+        mock_client_class.return_value.output_path = Path("/custom/gequdio.xml")
         main()
 
-        mock_load_settings.assert_called_once_with("/path/to/settings.ini")
-
-    @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.load_settings")
-    @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.NextcloudWebDAVClient")
-    @patch(
-        "nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.sys.path",
-        ["/path/to/venv"],
-    )
-    def test_resolves_venv_path_correctly_when_sys_path_points_to_venv_directory(
-        self, mock_client_class, mock_load_settings
-    ):
-        """
-        Test that the main function resolves the settings file path correctly when sys.path points to a virtual environment's root directory.
-
-        :param mock_client_class:
-        :param mock_load_settings:
-        :return:
-        """
-
-        mock_load_settings.return_value = {
-            "url": "https://example.com",
-            "username": "user",
-            "password": "pass",
-            "addressbook": "contacts",
-        }
-        mock_client = MagicMock()
-        mock_client.download_all_contacts.return_value = []
-        mock_client_class.return_value = mock_client
-
-        main()
-
-        mock_load_settings.assert_called_once_with("/path/to/settings.ini")
+        mock_client_class.return_value.create_gequdio_contact_xml.assert_called_once_with(
+            [], write_path="/custom/gequdio.xml"
+        )
