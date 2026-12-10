@@ -45,6 +45,7 @@ Section Order:
 
 ### Changed
 
+- User Agent corrected
 - Moved the `load_settings` method to the `NextcloudWebDAVClient` class for better
   encapsulation and organization of settings-related functionality
 
