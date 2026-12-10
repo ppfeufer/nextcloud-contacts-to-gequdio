@@ -1,12 +1,11 @@
 """
 Nextcloud Contacts to GEQUDIO Contact XML Converter
 
-This script connects to a Nextcloud instance via WebDAV, retrieves contacts from a specified addressbook,
-and converts them into GEQUDIO-compatible contact XML format.
+This script connects to a Nextcloud instance via WebDAV, retrieves contacts from a
+specified addressbook, and converts them into GEQUDIO-compatible contact XML format.
 
 Requirements:
 - requests
-
 """
 
 # Standard Library
@@ -57,14 +56,15 @@ class NextcloudWebDAVClient:
     @staticmethod
     def _get_venv_path() -> str:
         """
-        Returns the Python environment path.
+        Returns the Python virtual environment path.
 
-        :return: Python environment path
+        :return: Python virtual environment path
         :rtype: str
         """
 
         # The first entry in sys.path is usually the python executable directory in the venv.
         venv_path = sys.path[0]
+
         if venv_path.endswith(os.path.sep + "bin"):
             venv_path = str(Path(venv_path).parent)
 
@@ -121,7 +121,7 @@ class NextcloudWebDAVClient:
 
         return (
             f"NextcloudContactsToGEQUDIO/{__version__} "
-            f"(+{__github_repo__}) via python-requests/{requests.__version__}"
+            f"(+{__github_repo__}) requests/{requests.__version__}"
         )
 
     @staticmethod
@@ -394,12 +394,12 @@ class NextcloudWebDAVClient:
         return xml_str
 
 
-def main():
+def main() -> None:
     """
     Main function to execute the Nextcloud to GEQUDIO conversion process.
 
-    :return:
-    :rtype:
+    :return: None
+    :rtype: None
     """
 
     client = NextcloudWebDAVClient()

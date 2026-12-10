@@ -205,7 +205,7 @@ class TestNextcloudWebDAVClientHelperGetUserAgent:
 
         result = NextcloudWebDAVClient._get_user_agent()
 
-        assert f"python-requests/{requests.__version__}" in result
+        assert f"requests/{requests.__version__}" in result
 
     def test_user_agent_contains_correct_repository_url(self):
         """
