@@ -42,6 +42,7 @@ jobs:
           - '3.12'  # [EOL] End of Life: 31 Dec 2028
           - '3.13'  # [EOL] End of Life: 31 Oct 2029
           - '3.14'  # [EOL] End of Life: 31 Oct 2030
+          - '3.15'  # [EOL] End of Life: 31 Oct 2031
 
     steps:
       # Checkout the repository
