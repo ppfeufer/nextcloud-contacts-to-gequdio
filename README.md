@@ -23,7 +23,8 @@ ______________________________________________________________________
 - [Importing Contacts to Your Gequdio Phone](#importing-contacts-to-your-gequdio-phone)
 - [Update](#update)
 - [Changelog](#changelog)
-  - [3.2.1 - 2026-12-09](#321---2026-12-09)
+  - [3.3.0 - 2026-12-10](#330---2026-12-10)
+    - [Added](#added)
     - [Changed](#changed)
 
 <!-- mdformat-toc end -->
@@ -40,7 +41,7 @@ ______________________________________________________________________
 
 | Requirement                                    | Version constraint |
 | ---------------------------------------------- | ------------------ |
-| Python                                         | `>=3.12,<3.15`     |
+| Python                                         | `>=3.12,<3.16`     |
 | [Requests](https://pypi.org/project/requests/) | `>=2.34.2`         |
 
 <!-- requirements:generated:end -->
@@ -59,7 +60,7 @@ ______________________________________________________________________
   ```
 - Install the package using pip:
   ```bash
-  pip install nextcloud-contacts-to-gequdio==3.2.1
+  pip install nextcloud-contacts-to-gequdio==3.3.0
   ```
 - Copy the settings file and modify it with your details:
   ```bash
@@ -119,12 +120,17 @@ pip install --upgrade nextcloud-contacts-to-gequdio
 
 ## Changelog<a name="changelog"></a>
 
-### [3.2.1](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.2.0...v3.2.1) - 2026-12-09<a name="321---2026-12-09"></a>
+### [3.3.0](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.2.1...v3.3.0) - 2026-12-10<a name="330---2026-12-10"></a>
+
+#### Added<a name="added"></a>
+
+- Support for Python 3.15
 
 #### Changed<a name="changed"></a>
 
-- Force `requests` dependency upgrade to >=2.34.2 as it's generally a good habit to
-  keep dependencies updated
+- User Agent corrected
+- Moved the `load_settings` method to the `NextcloudWebDAVClient` class for better
+  encapsulation and organization of settings-related functionality
 
 See the [full changelog](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/blob/master/CHANGELOG.md).
 
