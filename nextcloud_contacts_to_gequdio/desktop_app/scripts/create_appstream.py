@@ -7,12 +7,14 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-# Nextcloud Contacts to GEQUDIO
-from nextcloud_contacts_to_gequdio import __github_repo__, __version__
-from nextcloud_contacts_to_gequdio.desktop_app.changelog import latest_release
-
 project_root = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(project_root))
+
+# Nextcloud Contacts to GEQUDIO
+from nextcloud_contacts_to_gequdio import __github_repo__, __version__  # noqa: E402
+from nextcloud_contacts_to_gequdio.desktop_app.changelog import (  # noqa: E402
+    latest_release,
+)
 
 APPSTREAM_ID = "com.github.ppfeufer.nextcloudcontactstogequdio"
 NAME = "Nextcloud Contacts to GEQUDIO"

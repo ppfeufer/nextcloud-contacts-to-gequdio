@@ -39,8 +39,9 @@ jobs:
         shell: bash
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "PySide6>=6.8,<7" "PyInstaller>=6,<7"
-          pyinstaller --clean --noconfirm --onefile --windowed --name NextcloudContactsToGequdio --paths "$GITHUB_WORKSPACE" --distpath build/windows/dist --workpath build/windows/pyinstaller --specpath build/windows/pyinstaller --icon nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.ico --hidden-import PySide6.QtCore --hidden-import PySide6.QtGui --hidden-import PySide6.QtWidgets --hidden-import nextcloud_contacts_to_gequdio --hidden-import nextcloud_contacts_to_gequdio.nextcloud_to_gequdio --collect-all nextcloud_contacts_to_gequdio --add-data "nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png;nextcloud_contacts_to_gequdio/desktop_app/resources" --add-data "$GITHUB_WORKSPACE/CHANGELOG.md;." nextcloud_contacts_to_gequdio/desktop_app/desktop.py
+          python -m pip install "PySide6>=6.8,<7" "PyInstaller>=6,<7" "requests>=2.34.2"
+          python -m pip install --no-deps .
+          pyinstaller --clean --noconfirm --onefile --windowed --name NextcloudContactsToGequdio --paths "$GITHUB_WORKSPACE" --distpath build/windows/dist --workpath build/windows/pyinstaller --specpath build/windows/pyinstaller --icon "$GITHUB_WORKSPACE/nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.ico" --hidden-import PySide6.QtCore --hidden-import PySide6.QtGui --hidden-import PySide6.QtWidgets --hidden-import nextcloud_contacts_to_gequdio --hidden-import nextcloud_contacts_to_gequdio.nextcloud_to_gequdio --collect-all nextcloud_contacts_to_gequdio --add-data "$GITHUB_WORKSPACE/nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png;nextcloud_contacts_to_gequdio/desktop_app/resources" --add-data "$GITHUB_WORKSPACE/CHANGELOG.md;." "$GITHUB_WORKSPACE/nextcloud_contacts_to_gequdio/desktop_app/desktop.py"
           mkdir -p dist
           cp build/windows/dist/NextcloudContactsToGequdio.exe dist/NextcloudContactsToGequdio.exe
 
@@ -72,15 +73,16 @@ jobs:
       - name: Build AppImage
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "PySide6>=6.8,<7" "PyInstaller>=6,<7"
+          python -m pip install "PySide6>=6.8,<7" "PyInstaller>=6,<7" "requests>=2.34.2"
+          python -m pip install --no-deps .
           make desktop-icon
           pyinstaller --clean --noconfirm --onefile --windowed --name NextcloudContactsToGequdio --paths "$GITHUB_WORKSPACE" --distpath build/linux/dist --workpath build/linux/pyinstaller --specpath build/linux/pyinstaller --hidden-import PySide6.QtCore --hidden-import PySide6.QtGui --hidden-import PySide6.QtWidgets --hidden-import nextcloud_contacts_to_gequdio --hidden-import nextcloud_contacts_to_gequdio.nextcloud_to_gequdio --collect-all nextcloud_contacts_to_gequdio --add-data "$GITHUB_WORKSPACE/nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png:nextcloud_contacts_to_gequdio/desktop_app/resources" --add-data "$GITHUB_WORKSPACE/CHANGELOG.md:." nextcloud_contacts_to_gequdio/desktop_app/desktop.py
           rm -rf build/linux/AppDir
           mkdir -p build/linux/AppDir/usr/bin build/linux/AppDir/usr/share/applications build/linux/AppDir/usr/share/icons/hicolor/256x256/apps build/linux/AppDir/usr/share/metainfo
           cp build/linux/dist/NextcloudContactsToGequdio build/linux/AppDir/usr/bin/
-          cp nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png build/linux/AppDir/nextcloud-contacts-to-gequdio.png
-          cp nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png build/linux/AppDir/usr/share/icons/hicolor/256x256/apps/nextcloud-contacts-to-gequdio.png
-          cp nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png build/linux/AppDir/.DirIcon
+          cp "$GITHUB_WORKSPACE/nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png" build/linux/AppDir/nextcloud-contacts-to-gequdio.png
+          cp "$GITHUB_WORKSPACE/nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png" build/linux/AppDir/usr/share/icons/hicolor/256x256/apps/nextcloud-contacts-to-gequdio.png
+          cp "$GITHUB_WORKSPACE/nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png" build/linux/AppDir/.DirIcon
           printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Nextcloud Contacts to GEQUDIO' 'Exec=NextcloudContactsToGequdio' 'Icon=nextcloud-contacts-to-gequdio' 'StartupWMClass=NextcloudContactsToGequdio' 'Categories=Utility;' > build/linux/AppDir/usr/share/applications/nextcloud-contacts-to-gequdio.desktop
           ln -s usr/share/applications/nextcloud-contacts-to-gequdio.desktop build/linux/AppDir/nextcloud-contacts-to-gequdio.desktop
           printf '%s\n' '#!/bin/sh' 'HERE="$(dirname "$(readlink -f "$0")")"' 'exec "$HERE/usr/bin/NextcloudContactsToGequdio" "$@"' > build/linux/AppDir/AppRun
