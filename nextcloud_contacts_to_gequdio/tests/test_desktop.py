@@ -1267,7 +1267,7 @@ class TestMain:
         desktop_module.QApplication.assert_called_once_with(argv)
         app.setApplicationName.assert_called_once_with("Nextcloud Contacts to GEQUDIO")
         app.setApplicationDisplayName.assert_called_once_with(
-            "Nextcloud Contacts to GEQUDIO"
+            f"Nextcloud Contacts to GEQUDIO {desktop_module.__version__}"
         )
         app.setDesktopFileName.assert_called_once_with("nextcloud-contacts-to-gequdio")
         app.setWindowIcon.assert_called_once_with(icon)

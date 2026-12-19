@@ -2,6 +2,7 @@
 desktop-deps: check-python-venv
 	@python -m pip install --upgrade pip
 	@python -m pip install "PySide6>=6.8,<7" "PyInstaller>=6,<7"
+	@python -m pip install "requests>=2.34.2"
 
 .PHONY: desktop-icon
 desktop-icon:

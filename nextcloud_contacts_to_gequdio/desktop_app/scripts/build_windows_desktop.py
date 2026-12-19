@@ -228,6 +228,18 @@ def main() -> None:  # pylint: disable=too-many-locals, too-many-statements
     )
     changelog_wine = project_wine + r"\CHANGELOG.md"
 
+    source_paths = (
+        project_dir / "nextcloud_contacts_to_gequdio",
+        project_dir / "nextcloud_contacts_to_gequdio" / "desktop_app",
+        project_dir / "nextcloud_contacts_to_gequdio" / "desktop_app" / "resources",
+    )
+    missing_sources = [path for path in source_paths if not path.exists()]
+    if missing_sources:
+        raise SystemExit(
+            "Missing Windows build sources: "
+            + ", ".join(str(path) for path in missing_sources)
+        )
+
     print("Building Windows executable...")
 
     run(

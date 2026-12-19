@@ -598,7 +598,7 @@ def main() -> None:
 
     app = QApplication(sys.argv)
     app.setApplicationName("Nextcloud Contacts to GEQUDIO")
-    app.setApplicationDisplayName("Nextcloud Contacts to GEQUDIO")
+    app.setApplicationDisplayName(f"Nextcloud Contacts to GEQUDIO {__version__}")
     app.setDesktopFileName("nextcloud-contacts-to-gequdio")
     app.setWindowIcon(application_icon())
 
