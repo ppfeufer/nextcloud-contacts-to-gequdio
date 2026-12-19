@@ -1,0 +1,1603 @@
+"""
+Test cases for the desktop application configuration paths.
+"""
+
+# Standard Library
+import builtins
+import runpy
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+# Third Party
+import pytest
+
+# Nextcloud Contacts to GEQUDIO
+from nextcloud_contacts_to_gequdio.desktop_app import desktop as desktop_module
+from nextcloud_contacts_to_gequdio.desktop_app.desktop import (
+    ExportWorker,
+    MainWindow,
+    application_icon,
+    changelog_path,
+    desktop_config_dir,
+    latest_changelog,
+    main,
+    select_output_file,
+    show_about_dialog,
+)
+
+DESKTOP_MODULE_PATH = Path(__file__).parents[1] / "desktop_app" / "desktop.py"
+
+
+class TestDesktopDependencyHandling:
+    """
+    Test cases for desktop module dependency handling.
+    """
+
+    def test_loads_desktop_module_when_qt_dependencies_are_available(self):
+        """
+        The desktop module loads normally when PySide6 is available.
+
+        :return:
+        """
+
+        namespace = runpy.run_path(str(DESKTOP_MODULE_PATH), run_name="desktop_test")
+
+        assert callable(namespace["desktop_config_dir"])
+        assert callable(namespace["main"])
+
+    def test_missing_pyside6_dependency_displays_installation_guidance(
+        self, monkeypatch
+    ):
+        """
+        A missing PySide6 package exits with installation guidance.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        original_import = builtins.__import__
+
+        def import_without_pyside6(name, *args, **kwargs):
+            if name == "PySide6" or name.startswith("PySide6."):
+                raise ImportError("PySide6 is unavailable")
+
+            return original_import(name, *args, **kwargs)
+
+        monkeypatch.setattr(builtins, "__import__", import_without_pyside6)
+
+        with pytest.raises(SystemExit) as exc_info:
+            runpy.run_path(str(DESKTOP_MODULE_PATH), run_name="desktop_test")
+
+        assert exc_info.value.code == (
+            "Qt desktop dependencies are not installed. "
+            "Install PySide6 with: pip install 'PySide6>=6.8,<7'"
+        )
+
+    @pytest.mark.parametrize(
+        "missing_module",
+        ["PySide6.QtCore", "PySide6.QtGui", "PySide6.QtWidgets"],
+    )
+    def test_missing_qt_component_displays_installation_guidance(
+        self, monkeypatch, missing_module
+    ):
+        """
+        A missing or incomplete PySide6 installation is handled consistently.
+
+        :param monkeypatch:
+        :param missing_module:
+        :return:
+        """
+
+        original_import = builtins.__import__
+
+        def import_with_missing_component(name, *args, **kwargs):
+            if name == missing_module:
+                raise ImportError(f"No module named '{missing_module}'")
+
+            return original_import(name, *args, **kwargs)
+
+        monkeypatch.setattr(builtins, "__import__", import_with_missing_component)
+
+        with pytest.raises(SystemExit) as exc_info:
+            runpy.run_path(str(DESKTOP_MODULE_PATH), run_name="desktop_test")
+
+        assert exc_info.value.code == (
+            "Qt desktop dependencies are not installed. "
+            "Install PySide6 with: pip install 'PySide6>=6.8,<7'"
+        )
+        assert isinstance(exc_info.value.__cause__, ImportError)
+
+
+class TestDesktopConfigDir:
+    """
+    Test cases for desktop_config_dir.
+    """
+
+    def test_uses_appdata_directory_on_windows(self, monkeypatch, tmp_path):
+        """
+        Windows uses APPDATA as the base configuration directory.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        appdata = tmp_path / "Roaming"
+        monkeypatch.setattr(sys, "platform", "win32")
+        monkeypatch.setenv("APPDATA", str(appdata))
+
+        assert desktop_config_dir() == appdata / "nextcloud-contacts-to-gequdio"
+
+    def test_falls_back_to_user_profile_on_windows(self, monkeypatch, tmp_path):
+        """
+        Windows uses the user profile when APPDATA is not set.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        monkeypatch.setattr(sys, "platform", "win32")
+        monkeypatch.delenv("APPDATA", raising=False)
+        monkeypatch.setattr(
+            "nextcloud_contacts_to_gequdio.desktop_app.desktop.Path.home",
+            lambda: tmp_path,
+        )
+
+        expected = tmp_path / "AppData" / "Roaming" / "nextcloud-contacts-to-gequdio"
+
+        assert desktop_config_dir() == expected
+
+    def test_uses_application_support_directory_on_macos(self, monkeypatch, tmp_path):
+        """
+        macOS uses Application Support in the user's home directory.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        monkeypatch.setattr(sys, "platform", "darwin")
+        monkeypatch.setattr(
+            "nextcloud_contacts_to_gequdio.desktop_app.desktop.Path.home",
+            lambda: tmp_path,
+        )
+
+        expected = (
+            tmp_path
+            / "Library"
+            / "Application Support"
+            / "nextcloud-contacts-to-gequdio"
+        )
+
+        assert desktop_config_dir() == expected
+
+    def test_uses_xdg_config_home_on_linux(self, monkeypatch, tmp_path):
+        """
+        Linux uses XDG_CONFIG_HOME when it is set.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        xdg_config_home = tmp_path / "xdg-config"
+        monkeypatch.setattr(sys, "platform", "linux")
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(xdg_config_home))
+
+        assert desktop_config_dir() == xdg_config_home / "nextcloud-contacts-to-gequdio"
+
+    def test_falls_back_to_dot_config_on_linux(self, monkeypatch, tmp_path):
+        """
+        Linux uses ~/.config when XDG_CONFIG_HOME is not set.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        monkeypatch.setattr(sys, "platform", "linux")
+        monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+        monkeypatch.setattr(
+            "nextcloud_contacts_to_gequdio.desktop_app.desktop.Path.home",
+            lambda: tmp_path,
+        )
+
+        expected = tmp_path / ".config" / "nextcloud-contacts-to-gequdio"
+
+        assert desktop_config_dir() == expected
+
+    def test_accepts_empty_xdg_config_home_without_substituting_fallback(
+        self, monkeypatch
+    ):
+        """
+        An explicitly empty XDG_CONFIG_HOME is preserved as set.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        monkeypatch.setattr(sys, "platform", "linux")
+        monkeypatch.setenv("XDG_CONFIG_HOME", "")
+
+        assert desktop_config_dir() == Path("nextcloud-contacts-to-gequdio")
+
+
+class TestApplicationIcon:
+    """
+    Test cases for application icon discovery.
+    """
+
+    def test_uses_bundled_icon_before_source_icon(self, monkeypatch, tmp_path):
+        """
+        A bundled icon is preferred when both locations contain an icon.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        bundled_dir = tmp_path / "bundle"
+        bundled_icon = (
+            bundled_dir
+            / "nextcloud_contacts_to_gequdio"
+            / "desktop_app"
+            / "resources"
+            / "appicon.png"
+        )
+        bundled_icon.parent.mkdir(parents=True)
+        bundled_icon.write_bytes(b"bundled")
+
+        source_dir = tmp_path / "source" / "desktop_app"
+        source_icon = source_dir / "resources" / "appicon.png"
+        source_icon.parent.mkdir(parents=True)
+        source_icon.write_bytes(b"source")
+
+        monkeypatch.setattr(sys, "_MEIPASS", str(bundled_dir), raising=False)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+        expected_icon = object()
+
+        with patch.object(desktop_module, "QIcon", return_value=expected_icon) as qicon:
+            result = application_icon()
+
+        assert result is expected_icon
+        qicon.assert_called_once_with(str(bundled_icon))
+
+    def test_falls_back_to_source_icon_when_bundled_icon_is_missing(
+        self, monkeypatch, tmp_path
+    ):
+        """
+        The source icon is used when the bundled icon is absent.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        bundled_dir = tmp_path / "bundle"
+        bundled_dir.mkdir()
+
+        source_dir = tmp_path / "source" / "desktop_app"
+        source_icon = source_dir / "resources" / "appicon.png"
+        source_icon.parent.mkdir(parents=True)
+        source_icon.write_bytes(b"source")
+
+        monkeypatch.setattr(sys, "_MEIPASS", str(bundled_dir), raising=False)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+        expected_icon = object()
+
+        with patch.object(desktop_module, "QIcon", return_value=expected_icon) as qicon:
+            result = application_icon()
+
+        assert result is expected_icon
+        qicon.assert_called_once_with(str(source_icon))
+
+    def test_ignores_bundled_location_when_meipass_is_empty(
+        self, monkeypatch, tmp_path
+    ):
+        """
+        An empty MEIPASS value does not add a bundled icon candidate.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        source_dir = tmp_path / "source" / "desktop_app"
+        source_icon = source_dir / "resources" / "appicon.png"
+        source_icon.parent.mkdir(parents=True)
+        source_icon.write_bytes(b"source")
+
+        monkeypatch.setattr(sys, "_MEIPASS", "", raising=False)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+        expected_icon = object()
+
+        with patch.object(desktop_module, "QIcon", return_value=expected_icon) as qicon:
+            result = application_icon()
+
+        assert result is expected_icon
+        qicon.assert_called_once_with(str(source_icon))
+
+    def test_ignores_icon_candidate_that_is_a_directory(self, monkeypatch, tmp_path):
+        """
+        A directory with the icon name is not treated as an icon file.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        source_dir = tmp_path / "source" / "desktop_app"
+        source_icon = source_dir / "resources" / "appicon.png"
+        source_icon.mkdir(parents=True)
+
+        monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+        expected_icon = object()
+
+        with patch.object(desktop_module, "QIcon", return_value=expected_icon) as qicon:
+            result = application_icon()
+
+        assert result is expected_icon
+        qicon.assert_called_once_with()
+
+    def test_returns_empty_icon_when_no_icon_file_exists(self, monkeypatch, tmp_path):
+        """
+        No icon file produces an empty QIcon.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        source_dir = tmp_path / "source" / "desktop_app"
+        source_dir.mkdir(parents=True)
+
+        monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+        expected_icon = object()
+
+        with patch.object(desktop_module, "QIcon", return_value=expected_icon) as qicon:
+            result = application_icon()
+
+        assert result is expected_icon
+        qicon.assert_called_once_with()
+
+
+class TestSelectOutputFile:
+    """
+    Test cases for output-file selection.
+    """
+
+    def test_returns_selected_path_from_zenity(self, monkeypatch, tmp_path):
+        """
+        Zenity returns a selected output path on Linux.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        selected = str(tmp_path / "contacts.xml")
+        monkeypatch.setattr(sys, "platform", "linux")
+        monkeypatch.setattr(
+            desktop_module.shutil,
+            "which",
+            lambda name: "/usr/bin/zenity" if name == "zenity" else None,
+        )
+
+        with patch.object(
+            desktop_module.subprocess,
+            "run",
+            return_value=SimpleNamespace(returncode=0, stdout=selected + "\n"),
+        ):
+            result = select_output_file(object())
+
+        assert result == selected
+
+    def test_returns_none_when_zenity_is_cancelled(self, monkeypatch):
+        """
+        Canceling Zenity returns no output path.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        monkeypatch.setattr(sys, "platform", "linux")
+        monkeypatch.setattr(
+            desktop_module.shutil,
+            "which",
+            lambda name: "/usr/bin/zenity" if name == "zenity" else None,
+        )
+
+        with patch.object(
+            desktop_module.subprocess,
+            "run",
+            return_value=SimpleNamespace(returncode=1, stdout=""),
+        ):
+            result = select_output_file(object())
+
+        assert result is None
+
+    def test_ignores_empty_zenity_output(self, monkeypatch):
+        """
+        An empty successful Zenity response is treated as cancellation.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        monkeypatch.setattr(sys, "platform", "linux")
+        monkeypatch.setattr(
+            desktop_module.shutil,
+            "which",
+            lambda name: "/usr/bin/zenity" if name == "zenity" else None,
+        )
+
+        with patch.object(
+            desktop_module.subprocess,
+            "run",
+            return_value=SimpleNamespace(returncode=0, stdout="  \n"),
+        ):
+            result = select_output_file(object())
+
+        assert result is None
+
+    def test_falls_back_to_kdialog_when_zenity_is_unavailable(
+        self, monkeypatch, tmp_path
+    ):
+        """
+        KDialog is used when Zenity is unavailable.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        selected = str(tmp_path / "contacts.xml")
+        monkeypatch.setattr(sys, "platform", "linux")
+        monkeypatch.setattr(desktop_module.Path, "home", lambda: tmp_path)
+
+        def find_dialog(name):
+            return "/usr/bin/kdialog" if name == "kdialog" else None
+
+        monkeypatch.setattr(desktop_module.shutil, "which", find_dialog)
+
+        with patch.object(
+            desktop_module.subprocess,
+            "run",
+            return_value=SimpleNamespace(returncode=0, stdout=selected + "\n"),
+        ):
+            result = select_output_file(object())
+
+        assert result == selected
+
+    def test_returns_none_when_kdialog_is_cancelled(self, monkeypatch):
+        """
+        Canceling KDialog returns no output path.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        monkeypatch.setattr(sys, "platform", "linux")
+
+        def find_dialog(name):
+            return "/usr/bin/kdialog" if name == "kdialog" else None
+
+        monkeypatch.setattr(desktop_module.shutil, "which", find_dialog)
+
+        with patch.object(
+            desktop_module.subprocess,
+            "run",
+            return_value=SimpleNamespace(returncode=1, stdout=""),
+        ):
+            result = select_output_file(object())
+
+        assert result is None
+
+    def test_falls_back_to_qt_dialog_when_linux_helpers_are_unavailable(
+        self, monkeypatch, tmp_path
+    ):
+        """
+        The Qt save dialog is used if Linux native dialogs are unavailable.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        selected = str(tmp_path / "contacts.xml")
+        parent = object()
+        monkeypatch.setattr(sys, "platform", "linux")
+        monkeypatch.setattr(desktop_module.Path, "home", lambda: tmp_path)
+        monkeypatch.setattr(desktop_module.shutil, "which", lambda name: None)
+
+        with patch.object(
+            desktop_module.QFileDialog,
+            "getSaveFileName",
+            return_value=(selected, "XML files (*.xml)"),
+        ):
+            result = select_output_file(parent)
+
+        assert result == selected
+
+    def test_returns_none_when_qt_dialog_is_cancelled(self, monkeypatch, tmp_path):
+        """
+        Canceling the Qt save dialog returns no output path.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        parent = object()
+        monkeypatch.setattr(sys, "platform", "darwin")
+        monkeypatch.setattr(desktop_module.Path, "home", lambda: tmp_path)
+
+        with patch.object(
+            desktop_module.QFileDialog,
+            "getSaveFileName",
+            return_value=("", ""),
+        ):
+            result = select_output_file(parent)
+
+        assert result is None
+
+    def test_returns_selected_path_from_windows_dialog(self, monkeypatch, tmp_path):
+        """
+        The native Windows save dialog returns the selected file.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        selected = str(tmp_path / "contacts.xml")
+        monkeypatch.setattr(sys, "platform", "win32")
+        monkeypatch.setattr(desktop_module.Path, "home", lambda: tmp_path)
+
+        fake_buffer = SimpleNamespace(value=str(tmp_path / "gequdio.xml"))
+        real_cast = desktop_module.ctypes.cast
+        real_sizeof = desktop_module.ctypes.sizeof
+
+        monkeypatch.setattr(
+            desktop_module.ctypes,
+            "create_unicode_buffer",
+            lambda *args, **kwargs: fake_buffer,
+        )
+        monkeypatch.setattr(
+            desktop_module.ctypes,
+            "cast",
+            lambda obj, typ: None if obj is fake_buffer else real_cast(obj, typ),
+        )
+        monkeypatch.setattr(
+            desktop_module.ctypes,
+            "sizeof",
+            lambda obj: 32768 * 4 if obj is fake_buffer else real_sizeof(obj),
+        )
+
+        class FakeGetSaveFileName:
+            argtypes = None
+            restype = None
+
+            def __call__(self, pointer):
+                fake_buffer.value = selected
+
+                return 1
+
+        fake_comdlg = SimpleNamespace(GetSaveFileNameW=FakeGetSaveFileName())
+        monkeypatch.setattr(
+            desktop_module.ctypes,
+            "windll",
+            SimpleNamespace(comdlg32=fake_comdlg),
+            raising=False,
+        )
+
+        assert select_output_file(object()) == selected
+
+    def test_returns_none_when_windows_dialog_is_cancelled(self, monkeypatch, tmp_path):
+        """
+        Canceling the native Windows save dialog returns no path.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        monkeypatch.setattr(sys, "platform", "win32")
+        monkeypatch.setattr(desktop_module.Path, "home", lambda: tmp_path)
+
+        class FakeGetSaveFileName:
+            argtypes = None
+            restype = None
+
+            def __call__(self, pointer):
+                return 0
+
+        fake_comdlg = SimpleNamespace(GetSaveFileNameW=FakeGetSaveFileName())
+        monkeypatch.setattr(
+            desktop_module.ctypes,
+            "windll",
+            SimpleNamespace(comdlg32=fake_comdlg),
+            raising=False,
+        )
+
+        assert select_output_file(object()) is None
+
+
+class TestExportWorker:
+    """
+    Test cases for ExportWorker.
+    """
+
+    def test_stores_settings_and_output_paths(self, tmp_path):
+        """
+        The worker retains the settings and output paths.
+
+        :param tmp_path:
+        :return:
+        """
+
+        settings_path = tmp_path / "settings.ini"
+        output_path = tmp_path / "gequdio.xml"
+
+        worker = ExportWorker(settings_path, output_path)
+
+        assert worker.settings_path == settings_path
+        assert worker.output_path == output_path
+
+    def test_exports_contacts_and_reports_success(self, tmp_path):
+        """
+        A successful download and XML creation emits the result and contact count.
+
+        :param tmp_path:
+        :return:
+        """
+
+        settings_path = tmp_path / "settings.ini"
+        output_path = tmp_path / "gequdio.xml"
+        contacts = [{"FN": "Ada Lovelace"}, {"FN": "Grace Hopper"}]
+        client = Mock()
+        client.download_all_contacts.return_value = contacts
+        finished = Mock()
+        failed = Mock()
+
+        worker = ExportWorker(settings_path, output_path)
+        worker.finished.connect(finished)
+        worker.failed.connect(failed)
+
+        with patch.object(
+            desktop_module, "NextcloudWebDAVClient", return_value=client
+        ) as client_class:
+            worker.run()
+
+        client_class.assert_called_once_with(
+            settings_path=settings_path,
+            output_path=output_path,
+        )
+        client.download_all_contacts.assert_called_once_with()
+        client.create_gequdio_contact_xml.assert_called_once_with(
+            contacts,
+            write_path=str(output_path),
+        )
+        finished.assert_called_once_with(2, str(output_path))
+        failed.assert_not_called()
+
+    def test_reports_success_when_no_contacts_are_found(self, tmp_path):
+        """
+        An empty contact list is exported successfully and reports zero contacts.
+
+        :param tmp_path:
+        :return:
+        """
+
+        settings_path = tmp_path / "settings.ini"
+        output_path = tmp_path / "gequdio.xml"
+        client = Mock()
+        client.download_all_contacts.return_value = []
+        finished = Mock()
+        failed = Mock()
+
+        worker = ExportWorker(settings_path, output_path)
+        worker.finished.connect(finished)
+        worker.failed.connect(failed)
+
+        with patch.object(desktop_module, "NextcloudWebDAVClient", return_value=client):
+            worker.run()
+
+        client.create_gequdio_contact_xml.assert_called_once_with(
+            [],
+            write_path=str(output_path),
+        )
+        finished.assert_called_once_with(0, str(output_path))
+        failed.assert_not_called()
+
+    def test_reports_download_failure(self, tmp_path):
+        """
+        A contact download exception is reported as a worker failure.
+
+        :param tmp_path:
+        :return:
+        """
+
+        settings_path = tmp_path / "settings.ini"
+        output_path = tmp_path / "gequdio.xml"
+        client = Mock()
+        client.download_all_contacts.side_effect = RuntimeError("network unavailable")
+        finished = Mock()
+        failed = Mock()
+
+        worker = ExportWorker(settings_path, output_path)
+        worker.finished.connect(finished)
+        worker.failed.connect(failed)
+
+        with patch.object(desktop_module, "NextcloudWebDAVClient", return_value=client):
+            worker.run()
+
+        client.create_gequdio_contact_xml.assert_not_called()
+        failed.assert_called_once_with("network unavailable")
+        finished.assert_not_called()
+
+    def test_reports_xml_creation_failure(self, tmp_path):
+        """
+        An XML creation exception is reported as a worker failure.
+
+        :param tmp_path:
+        :return:
+        """
+
+        settings_path = tmp_path / "settings.ini"
+        output_path = tmp_path / "gequdio.xml"
+        client = Mock()
+        client.download_all_contacts.return_value = [{"FN": "Ada Lovelace"}]
+        client.create_gequdio_contact_xml.side_effect = OSError("cannot write output")
+        finished = Mock()
+        failed = Mock()
+
+        worker = ExportWorker(settings_path, output_path)
+        worker.finished.connect(finished)
+        worker.failed.connect(failed)
+
+        with patch.object(desktop_module, "NextcloudWebDAVClient", return_value=client):
+            worker.run()
+
+        failed.assert_called_once_with("cannot write output")
+        finished.assert_not_called()
+
+
+@pytest.fixture(scope="module")
+def qapplication():
+    """
+    Ensure a QApplication instance is available for the tests.
+
+    :return:
+    """
+
+    app = desktop_module.QApplication.instance()
+
+    if app is None:
+        app = desktop_module.QApplication([])
+
+    yield app
+
+
+class TestMainWindow:
+    """
+    Test cases for MainWindow behavior.
+    """
+
+    def test_makes_window_with_default_controls(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        The window initializes with the expected controls and default values.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        assert window.url.text() == ""
+        assert window.user.text() == ""
+        assert window.password.text() == ""
+        assert window.addressbook.text() == "contacts"
+        assert window.verify_ssl.isChecked()
+        assert window.worker is None
+        assert window.status.text() == "Ready"
+
+    def test_loads_saved_settings_into_controls(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        Saved settings populate the window controls.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        settings_path = tmp_path / "settings.ini"
+        settings_path.write_text(
+            "[nextcloud]\n"
+            "url=https://cloud.example.com\n"
+            "user=alice\n"
+            "password=secret\n"
+            "addressbook=family\n"
+            "verify_ssl=False\n",
+            encoding="utf-8",
+        )
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        assert window.url.text() == "https://cloud.example.com"
+        assert window.user.text() == "alice"
+        assert window.password.text() == "secret"
+        assert window.addressbook.text() == "family"
+        assert not window.verify_ssl.isChecked()
+
+    def test_leaves_defaults_when_settings_file_is_missing(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        A missing settings file leaves all default control values unchanged.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        assert window.url.text() == ""
+        assert window.user.text() == ""
+        assert window.password.text() == ""
+        assert window.addressbook.text() == "contacts"
+        assert window.verify_ssl.isChecked()
+
+    def test_leaves_defaults_when_nextcloud_section_is_missing(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        An ini file without the nextcloud section leaves defaults unchanged.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        (tmp_path / "settings.ini").write_text("[other]\nkey=value\n", encoding="utf-8")
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        assert window.url.text() == ""
+        assert window.addressbook.text() == "contacts"
+        assert window.verify_ssl.isChecked()
+
+    def test_saves_current_settings(self, monkeypatch, tmp_path, qapplication):
+        """
+        The current controls are written to the settings file.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        window.url.setText("  https://cloud.example.com  ")
+        window.user.setText("  alice  ")
+        window.password.setText("secret")
+        window.addressbook.setText("  ")
+        window.verify_ssl.setChecked(False)
+        assert window.save_settings()
+        config = desktop_module.configparser.ConfigParser()
+        config.read(window.settings_path)
+        section = config["nextcloud"]
+        assert section["url"] == "https://cloud.example.com"
+        assert section["user"] == "alice"
+        assert section["password"] == "secret"
+        assert section["addressbook"] == "contacts"
+        assert section["verify_ssl"] == "False"
+        assert window.status.text() == "Settings saved."
+
+    def test_reports_save_failure(self, monkeypatch, tmp_path, qapplication):
+        """
+        A settings write error is reported and save_settings returns false.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        monkeypatch.setattr(
+            desktop_module.Path, "open", Mock(side_effect=OSError("disk full"))
+        )
+        critical = Mock()
+        monkeypatch.setattr(desktop_module.QMessageBox, "critical", critical)
+        assert not window.save_settings()
+        critical.assert_called_once_with(window, "Could not save settings", "disk full")
+
+    def test_aborts_export_when_save_fails(self, monkeypatch, tmp_path, qapplication):
+        """
+        The export process stops before selecting an output file when saving fails.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        window.save_settings = Mock(return_value=False)
+        with patch.object(desktop_module, "select_output_file") as select_output:
+            window.export_contacts()
+        select_output.assert_not_called()
+
+    def test_leaves_export_cancelled_without_starting_worker(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        Canceling the output dialog leaves export untouched and reports cancellation.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        window.save_settings = Mock(return_value=True)
+        with patch.object(desktop_module, "select_output_file", return_value=None):
+            window.export_contacts()
+        assert window.status.text() == "XML export cancelled."
+        assert window.worker is None
+
+    def test_starts_export_and_appends_xml_extension(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        A selected path without XML extension is corrected and export starts.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        window.save_settings = Mock(return_value=True)
+        output_path = tmp_path / "contacts"
+        worker = Mock()
+        with (
+            patch.object(
+                desktop_module, "select_output_file", return_value=str(output_path)
+            ),
+            patch.object(
+                desktop_module, "ExportWorker", return_value=worker
+            ) as worker_class,
+        ):
+            window.export_contacts()
+        worker_class.assert_called_once_with(
+            window.settings_path, Path(str(output_path) + ".xml")
+        )
+        worker.finished.connect.assert_called_once_with(window.export_finished)
+        worker.failed.connect.assert_called_once_with(window.export_failed)
+        worker.start.assert_called_once_with()
+        assert not window.export_button.isEnabled()
+        assert not window.save_button.isEnabled()
+        assert window.status.text() == "Fetching contacts..."
+
+    def test_starts_export_without_duplicate_xml_extension(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        A selected XML path is not given a second extension.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        window.save_settings = Mock(return_value=True)
+        output_path = tmp_path / "contacts.XML"
+        worker = Mock()
+        with (
+            patch.object(
+                desktop_module, "select_output_file", return_value=str(output_path)
+            ),
+            patch.object(
+                desktop_module, "ExportWorker", return_value=worker
+            ) as worker_class,
+        ):
+            window.export_contacts()
+        worker_class.assert_called_once_with(window.settings_path, output_path)
+        worker.start.assert_called_once_with()
+
+    def test_restores_controls_after_successful_export(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        A successful export re-enables controls and reports the output path.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        window.export_button.setEnabled(False)
+        window.save_button.setEnabled(False)
+        window.export_finished(3, "/tmp/gequdio.xml")
+        assert window.export_button.isEnabled()
+        assert window.save_button.isEnabled()
+        assert window.status.text() == "Created 3 contacts in:\n/tmp/gequdio.xml"
+
+    def test_restores_controls_after_failed_export(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        A failed export re-enables controls and shows an error dialog.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        window.export_button.setEnabled(False)
+        window.save_button.setEnabled(False)
+        critical = Mock()
+        monkeypatch.setattr(desktop_module.QMessageBox, "critical", critical)
+        window.export_failed("network unavailable")
+        assert window.export_button.isEnabled()
+        assert window.save_button.isEnabled()
+        assert window.status.text() == "Export failed."
+        critical.assert_called_once_with(window, "Export failed", "network unavailable")
+
+
+class TestChangelogPath:
+    """
+    Test cases for changelog path discovery.
+    """
+
+    def test_uses_bundled_changelog_before_source_changelog(
+        self, monkeypatch, tmp_path
+    ):
+        """
+        A bundled changelog is preferred when both locations contain a changelog.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        bundled_dir = tmp_path / "bundle"
+        bundled_changelog = bundled_dir / "CHANGELOG.md"
+        bundled_changelog.parent.mkdir(parents=True)
+        bundled_changelog.write_text("# Bundled", encoding="utf-8")
+
+        source_dir = (
+            tmp_path / "source" / "nextcloud_contacts_to_gequdio" / "desktop_app"
+        )
+        source_changelog = tmp_path / "source" / "CHANGELOG.md"
+        source_changelog.parent.mkdir(parents=True, exist_ok=True)
+        source_changelog.write_text("# Source", encoding="utf-8")
+
+        monkeypatch.setattr(sys, "_MEIPASS", str(bundled_dir), raising=False)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+
+        assert changelog_path() == bundled_changelog
+
+    def test_falls_back_to_source_changelog_when_bundled_changelog_is_missing(
+        self, monkeypatch, tmp_path
+    ):
+        """
+        The source changelog is used when the bundled changelog is absent.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        bundled_dir = tmp_path / "bundle"
+        bundled_dir.mkdir()
+
+        source_dir = (
+            tmp_path / "source" / "nextcloud_contacts_to_gequdio" / "desktop_app"
+        )
+        source_changelog = tmp_path / "source" / "CHANGELOG.md"
+        source_changelog.parent.mkdir(parents=True, exist_ok=True)
+        source_changelog.write_text("# Source", encoding="utf-8")
+
+        monkeypatch.setattr(sys, "_MEIPASS", str(bundled_dir), raising=False)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+
+        assert changelog_path() == source_changelog
+
+    def test_ignores_bundled_location_when_meipass_is_empty(
+        self, monkeypatch, tmp_path
+    ):
+        """
+        An empty MEIPASS value does not add a bundled changelog candidate.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        source_dir = (
+            tmp_path / "source" / "nextcloud_contacts_to_gequdio" / "desktop_app"
+        )
+        source_changelog = tmp_path / "source" / "CHANGELOG.md"
+        source_changelog.parent.mkdir(parents=True, exist_ok=True)
+        source_changelog.write_text("# Source", encoding="utf-8")
+
+        monkeypatch.setattr(sys, "_MEIPASS", "", raising=False)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+
+        assert changelog_path() == source_changelog
+
+    def test_ignores_changelog_candidate_that_is_a_directory(
+        self, monkeypatch, tmp_path
+    ):
+        """
+        A directory with the changelog name is not treated as a changelog file.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        bundled_dir = tmp_path / "bundle"
+        (bundled_dir / "CHANGELOG.md").mkdir(parents=True)
+
+        source_dir = (
+            tmp_path / "source" / "nextcloud_contacts_to_gequdio" / "desktop_app"
+        )
+        source_dir.mkdir(parents=True)
+
+        monkeypatch.setattr(sys, "_MEIPASS", str(bundled_dir), raising=False)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+
+        assert changelog_path() is None
+
+    def test_returns_none_when_no_changelog_file_exists(self, monkeypatch, tmp_path):
+        """
+        Missing bundled and source changelog files produce None.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        source_dir = (
+            tmp_path / "source" / "nextcloud_contacts_to_gequdio" / "desktop_app"
+        )
+        source_dir.mkdir(parents=True)
+
+        monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+
+        assert changelog_path() is None
+
+
+class TestMain:
+    """
+    Test cases for the desktop application entry point.
+    """
+
+    def test_starts_application_with_configured_window(self, monkeypatch):
+        """
+        The application is configured, the window is shown, and the event loop starts.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        app = Mock()
+        app.exec.return_value = 0
+        window = Mock()
+        icon = object()
+        argv = ["nextcloud-contacts-to-gequdio", "--debug"]
+
+        monkeypatch.setattr(sys, "argv", argv)
+        monkeypatch.setattr(desktop_module, "QApplication", Mock(return_value=app))
+        monkeypatch.setattr(desktop_module, "application_icon", Mock(return_value=icon))
+        monkeypatch.setattr(desktop_module, "MainWindow", Mock(return_value=window))
+        monkeypatch.setattr(desktop_module.sys, "exit", Mock())
+
+        main()
+
+        desktop_module.QApplication.assert_called_once_with(argv)
+        app.setApplicationName.assert_called_once_with("Nextcloud Contacts to GEQUDIO")
+        app.setApplicationDisplayName.assert_called_once_with(
+            "Nextcloud Contacts to GEQUDIO"
+        )
+        app.setDesktopFileName.assert_called_once_with("nextcloud-contacts-to-gequdio")
+        app.setWindowIcon.assert_called_once_with(icon)
+        desktop_module.application_icon.assert_called_once_with()
+        desktop_module.MainWindow.assert_called_once_with()
+        window.show.assert_called_once_with()
+        app.exec.assert_called_once_with()
+        desktop_module.sys.exit.assert_called_once_with(0)
+
+    @pytest.mark.parametrize("exit_code", [0, 1, 42])
+    def test_passes_event_loop_exit_code_to_system_exit(self, monkeypatch, exit_code):
+        """
+        Every event-loop exit code is passed to the process exit function.
+
+        :param monkeypatch:
+        :param exit_code:
+        :return:
+        """
+
+        app = Mock()
+        app.exec.return_value = exit_code
+        window = Mock()
+
+        monkeypatch.setattr(desktop_module, "QApplication", Mock(return_value=app))
+        monkeypatch.setattr(
+            desktop_module, "application_icon", Mock(return_value=object())
+        )
+        monkeypatch.setattr(desktop_module, "MainWindow", Mock(return_value=window))
+        monkeypatch.setattr(desktop_module.sys, "exit", Mock())
+
+        main()
+
+        desktop_module.sys.exit.assert_called_once_with(exit_code)
+
+    def test_reports_window_creation_failure(self, monkeypatch):
+        """
+        A failure to create the window prevents the event loop from starting.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        app = Mock()
+        monkeypatch.setattr(desktop_module, "QApplication", Mock(return_value=app))
+        monkeypatch.setattr(
+            desktop_module, "application_icon", Mock(return_value=object())
+        )
+        monkeypatch.setattr(
+            desktop_module,
+            "MainWindow",
+            Mock(side_effect=RuntimeError("could not create window")),
+        )
+        monkeypatch.setattr(desktop_module.sys, "exit", Mock())
+
+        with pytest.raises(RuntimeError, match="could not create window"):
+            main()
+
+        app.exec.assert_not_called()
+        desktop_module.sys.exit.assert_not_called()
+
+
+class TestLatestChangelog:
+    """
+    Test cases for latest changelog discovery.
+    """
+
+    def test_returns_empty_release_when_changelog_is_missing(self, monkeypatch):
+        """
+        No changelog path produces an empty release date and note list.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "changelog_path", lambda: None)
+
+        assert latest_changelog() == ("", [])
+
+    def test_parses_current_version_when_changelog_exists(self, monkeypatch, tmp_path):
+        """
+        An existing changelog is parsed with the package version.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        changelog = tmp_path / "CHANGELOG.md"
+        changelog.write_text("# Changelog", encoding="utf-8")
+        monkeypatch.setattr(desktop_module, "changelog_path", lambda: changelog)
+        monkeypatch.setattr(desktop_module, "__version__", "1.2.3")
+
+        with patch.object(
+            desktop_module,
+            "latest_release",
+            return_value=("2026-12-18", [("Added", ["New feature"])]),
+        ) as parser:
+            result = latest_changelog()
+
+        assert result == ("2026-12-18", [("Added", ["New feature"])])
+        parser.assert_called_once_with(changelog, "1.2.3")
+
+    def test_preserves_empty_release_date_when_sections_exist(
+        self, monkeypatch, tmp_path
+    ):
+        """
+        A parsed result with sections and no date is returned unchanged.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        changelog = tmp_path / "CHANGELOG.md"
+        changelog.write_text("# Changelog", encoding="utf-8")
+        monkeypatch.setattr(desktop_module, "changelog_path", lambda: changelog)
+
+        with patch.object(
+            desktop_module,
+            "latest_release",
+            return_value=("", [("Fixed", ["Resolved issue"])]),
+        ):
+            result = latest_changelog()
+
+        assert result == ("", [("Fixed", ["Resolved issue"])])
+
+    def test_does_not_parse_when_changelog_path_is_missing(self, monkeypatch):
+        """
+        The release parser is not invoked when no changelog path is available.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "changelog_path", lambda: None)
+
+        with patch.object(desktop_module, "latest_release") as parser:
+            result = latest_changelog()
+
+        assert result == ("", [])
+        parser.assert_not_called()
+
+
+class TestShowAboutDialog:
+    """
+    Test cases for the About dialog.
+    """
+
+    def test_builds_dialog_with_release_information(self, monkeypatch):
+        """
+        The dialog includes application details and formatted release notes.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        parent = object()
+        dialog = Mock()
+        layout = Mock()
+        header = Mock()
+        logo = Mock()
+        title = Mock()
+        browser = Mock()
+        close_button = Mock()
+        icon = Mock()
+        icon_pixmap = object()
+        icon.pixmap.return_value = icon_pixmap
+
+        monkeypatch.setattr(desktop_module, "__version__", "1.2.3")
+        monkeypatch.setattr(
+            desktop_module,
+            "__github_repo__",
+            "https://github.com/example/project",
+        )
+        monkeypatch.setattr(
+            desktop_module,
+            "application_icon",
+            Mock(return_value=icon),
+        )
+        monkeypatch.setattr(
+            desktop_module,
+            "latest_changelog",
+            Mock(
+                return_value=(
+                    "2026-12-18",
+                    [
+                        ("Added", ["New feature", "Another feature"]),
+                        ("Fixed", ["Bug fix"]),
+                    ],
+                )
+            ),
+        )
+
+        with (
+            patch.object(
+                desktop_module, "QDialog", return_value=dialog
+            ) as dialog_class,
+            patch.object(desktop_module, "QVBoxLayout", return_value=layout),
+            patch.object(desktop_module, "QHBoxLayout", return_value=header),
+            patch.object(desktop_module, "QLabel", side_effect=[logo, title]),
+            patch.object(desktop_module, "QTextBrowser", return_value=browser),
+            patch.object(desktop_module, "QPushButton", return_value=close_button),
+        ):
+            show_about_dialog(parent)
+
+        dialog_class.assert_called_once_with(parent)
+        dialog.setWindowTitle.assert_called_once_with(
+            "About Nextcloud Contacts to GEQUDIO"
+        )
+        dialog.setWindowIcon.assert_called_once_with(icon)
+        logo.setPixmap.assert_called_once_with(icon_pixmap)
+        desktop_module.latest_changelog.assert_called_once_with()
+        browser.setOpenExternalLinks.assert_called_once_with(True)
+        close_button.clicked.connect.assert_called_once_with(dialog.accept)
+        dialog.exec.assert_called_once_with()
+
+        html = browser.setHtml.call_args.args[0]
+        assert "What&apos;s New in Version 1.2.3 (2026-12-18)" in html
+        assert "<b>Added</b>" in html
+        assert "<li>New feature</li>" in html
+        assert "<li>Another feature</li>" in html
+        assert "<b>Fixed</b>" in html
+        assert "<li>Bug fix</li>" in html
+
+    def test_omits_release_details_when_no_sections_exist(self, monkeypatch):
+        """
+        The changelog heading is omitted when the parser returns no sections.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        dialog = Mock()
+        browser = Mock()
+        icon = Mock()
+
+        monkeypatch.setattr(desktop_module, "application_icon", Mock(return_value=icon))
+        monkeypatch.setattr(
+            desktop_module,
+            "latest_changelog",
+            Mock(return_value=("2026-12-18", [])),
+        )
+
+        with (
+            patch.object(desktop_module, "QDialog", return_value=dialog),
+            patch.object(desktop_module, "QVBoxLayout", return_value=Mock()),
+            patch.object(desktop_module, "QHBoxLayout", return_value=Mock()),
+            patch.object(desktop_module, "QLabel", side_effect=[Mock(), Mock()]),
+            patch.object(desktop_module, "QTextBrowser", return_value=browser),
+            patch.object(desktop_module, "QPushButton", return_value=Mock()),
+        ):
+            show_about_dialog(object())
+
+        html = browser.setHtml.call_args.args[0]
+        assert "What&apos;s New in Version" not in html
+
+    def test_omits_release_date_when_date_is_empty(self, monkeypatch):
+        """
+        The release heading excludes parentheses when no date is available.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        dialog = Mock()
+        browser = Mock()
+        icon = Mock()
+
+        monkeypatch.setattr(desktop_module, "__version__", "1.2.3")
+        monkeypatch.setattr(desktop_module, "application_icon", Mock(return_value=icon))
+        monkeypatch.setattr(
+            desktop_module,
+            "latest_changelog",
+            Mock(return_value=("", [("Changed", ["Updated behavior"])])),
+        )
+
+        with (
+            patch.object(desktop_module, "QDialog", return_value=dialog),
+            patch.object(desktop_module, "QVBoxLayout", return_value=Mock()),
+            patch.object(desktop_module, "QHBoxLayout", return_value=Mock()),
+            patch.object(desktop_module, "QLabel", side_effect=[Mock(), Mock()]),
+            patch.object(desktop_module, "QTextBrowser", return_value=browser),
+            patch.object(desktop_module, "QPushButton", return_value=Mock()),
+        ):
+            show_about_dialog(object())
+
+        html = browser.setHtml.call_args.args[0]
+        assert "What&apos;s New in Version 1.2.3</b>" in html
+        assert "1.2.3 (" not in html
+
+    def test_escapes_dynamic_content_in_browser_html(self, monkeypatch):
+        """
+        Version, date, section names, notes, and URLs are HTML-escaped.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        dialog = Mock()
+        browser = Mock()
+        icon = Mock()
+
+        monkeypatch.setattr(desktop_module, "__version__", "<1.0>")
+        monkeypatch.setattr(
+            desktop_module,
+            "__github_repo__",
+            "https://github.com/example/<project>",
+        )
+        monkeypatch.setattr(desktop_module, "application_icon", Mock(return_value=icon))
+        monkeypatch.setattr(
+            desktop_module,
+            "latest_changelog",
+            Mock(return_value=("<date>", [("<Added>", ["<New feature>"])])),
+        )
+
+        with (
+            patch.object(desktop_module, "QDialog", return_value=dialog),
+            patch.object(desktop_module, "QVBoxLayout", return_value=Mock()),
+            patch.object(desktop_module, "QHBoxLayout", return_value=Mock()),
+            patch.object(desktop_module, "QLabel", side_effect=[Mock(), Mock()]),
+            patch.object(desktop_module, "QTextBrowser", return_value=browser),
+            patch.object(desktop_module, "QPushButton", return_value=Mock()),
+        ):
+            show_about_dialog(object())
+
+        html = browser.setHtml.call_args.args[0]
+        assert "&lt;1.0&gt;" in html
+        assert "&lt;date&gt;" in html
+        assert "&lt;Added&gt;" in html
+        assert "&lt;New feature&gt;" in html
+        assert "&lt;project&gt;" in html
+        assert "<1.0>" not in html
+        assert "<date>" not in html

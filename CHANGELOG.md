@@ -43,6 +43,12 @@ Section Order:
 
 <!-- Your changes go here -->
 
+### Added
+
+- Desktop application for Linux and Windows. These applications do not need the server
+  script to be installed and can be run directly from the downloaded executable or
+  AppImage. The applications can be downloaded from the [GitHub releases page](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/releases).
+
 ## [3.3.0] - 2026-12-10
 
 ### Added

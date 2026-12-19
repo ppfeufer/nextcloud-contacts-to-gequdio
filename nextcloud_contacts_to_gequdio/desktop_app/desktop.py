@@ -1,0 +1,612 @@
+"""
+Qt desktop entry point for Nextcloud Contacts to GEQUDIO.
+"""
+
+# Standard Library
+import configparser
+import ctypes
+import ctypes.wintypes
+import html
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+try:
+    # Third Party
+    from PySide6.QtCore import Qt, QThread, Signal
+    from PySide6.QtGui import QIcon
+    from PySide6.QtWidgets import (
+        QApplication,
+        QCheckBox,
+        QDialog,
+        QFileDialog,
+        QFormLayout,
+        QHBoxLayout,
+        QLabel,
+        QLineEdit,
+        QMainWindow,
+        QMenu,
+        QMessageBox,
+        QPushButton,
+        QTextBrowser,
+        QVBoxLayout,
+        QWidget,
+    )
+except ImportError as exc:
+    raise SystemExit(
+        "Qt desktop dependencies are not installed. "
+        "Install PySide6 with: pip install 'PySide6>=6.8,<7'"
+    ) from exc
+
+# Nextcloud Contacts to GEQUDIO
+from nextcloud_contacts_to_gequdio import __github_repo__, __version__
+from nextcloud_contacts_to_gequdio.desktop_app.changelog import latest_release
+from nextcloud_contacts_to_gequdio.nextcloud_to_gequdio import NextcloudWebDAVClient
+
+
+def desktop_config_dir() -> Path:
+    """
+    Get the path to the desktop configuration directory.
+
+    :return: The path to the desktop configuration directory.
+    """
+
+    if sys.platform == "win32":
+        base = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+
+    return base / "nextcloud-contacts-to-gequdio"
+
+
+def application_icon() -> QIcon:
+    """
+    Get the application icon as a QIcon.
+
+    :return: The application icon as a QIcon.
+    """
+
+    candidates = []
+    bundled_dir = getattr(sys, "_MEIPASS", None)
+
+    if bundled_dir:
+        candidates.append(
+            Path(bundled_dir)
+            / "nextcloud_contacts_to_gequdio"
+            / "desktop_app"
+            / "resources"
+            / "appicon.png"
+        )
+
+    candidates.append(Path(__file__).resolve().parent / "resources" / "appicon.png")
+
+    for candidate in candidates:
+        if candidate.is_file():
+            return QIcon(str(candidate))
+
+    return QIcon()
+
+
+def select_output_file(  # pylint: disable=too-many-return-statements
+    parent: QMainWindow,
+) -> str | None:
+    """
+    Open a file dialog to select the output file.
+
+    :param parent: The parent QMainWindow for the file dialog.
+    :return: The selected file path or None if canceled.
+    """
+
+    default_path = str(Path.home() / "gequdio.xml")
+
+    if sys.platform == "win32":
+
+        class OPENFILENAMEW(
+            ctypes.Structure
+        ):  # pylint: disable=too-many-instance-attributes
+            """
+            Structure for the Windows OPENFILENAMEW dialog.
+            """
+
+            _fields_ = [
+                ("lStructSize", ctypes.wintypes.DWORD),  # pylint: disable=invalid-name
+                ("hwndOwner", ctypes.wintypes.HWND),  # pylint: disable=invalid-name
+                ("hInstance", ctypes.wintypes.HANDLE),  # pylint: disable=invalid-name
+                (
+                    "lpstrFilter",  # pylint: disable=invalid-name
+                    ctypes.wintypes.LPCWSTR,
+                ),
+                (
+                    "lpstrCustomFilter",  # pylint: disable=invalid-name
+                    ctypes.wintypes.LPWSTR,
+                ),
+                (
+                    "nMaxCustFilter",  # pylint: disable=invalid-name
+                    ctypes.wintypes.DWORD,
+                ),
+                ("nFilterIndex", ctypes.wintypes.DWORD),  # pylint: disable=invalid-name
+                ("lpstrFile", ctypes.wintypes.LPWSTR),  # pylint: disable=invalid-name
+                ("nMaxFile", ctypes.wintypes.DWORD),  # pylint: disable=invalid-name
+                (
+                    "lpstrFileTitle",  # pylint: disable=invalid-name
+                    ctypes.wintypes.LPWSTR,
+                ),
+                (
+                    "nMaxFileTitle",  # pylint: disable=invalid-name
+                    ctypes.wintypes.DWORD,
+                ),
+                (
+                    "lpstrInitialDir",  # pylint: disable=invalid-name
+                    ctypes.wintypes.LPCWSTR,
+                ),
+                ("lpstrTitle", ctypes.wintypes.LPCWSTR),  # pylint: disable=invalid-name
+                ("Flags", ctypes.wintypes.DWORD),  # pylint: disable=invalid-name
+                ("nFileOffset", ctypes.wintypes.WORD),  # pylint: disable=invalid-name
+                (
+                    "nFileExtension",  # pylint: disable=invalid-name
+                    ctypes.wintypes.WORD,
+                ),
+                (
+                    "lpstrDefExt",  # pylint: disable=invalid-name
+                    ctypes.wintypes.LPCWSTR,
+                ),
+                ("lCustData", ctypes.wintypes.LPARAM),  # pylint: disable=invalid-name
+                ("lpfnHook", ctypes.c_void_p),  # pylint: disable=invalid-name
+                (
+                    "lpTemplateName",  # pylint: disable=invalid-name
+                    ctypes.wintypes.LPCWSTR,
+                ),
+                ("pvReserved", ctypes.c_void_p),  # pylint: disable=invalid-name
+                ("dwReserved", ctypes.wintypes.DWORD),  # pylint: disable=invalid-name
+                ("FlagsEx", ctypes.wintypes.DWORD),
+            ]
+
+        buffer = ctypes.create_unicode_buffer(default_path, 32768)
+        filter_text = "XML files (*.xml)\0*.xml\0All files (*.*)\0*.*\0"
+
+        dialog = OPENFILENAMEW()
+        dialog.lStructSize = ctypes.sizeof(  # pylint: disable=invalid-name
+            OPENFILENAMEW
+        )
+        dialog.hwndOwner = 0  # pylint: disable=invalid-name
+        dialog.lpstrFilter = filter_text  # pylint: disable=invalid-name
+        dialog.nFilterIndex = 1  # pylint: disable=invalid-name
+        dialog.lpstrFile = ctypes.cast(  # pylint: disable=invalid-name
+            buffer, ctypes.wintypes.LPWSTR
+        )
+        dialog.nMaxFile = ctypes.sizeof(  # pylint: disable=invalid-name
+            buffer
+        ) // ctypes.sizeof(ctypes.c_wchar)
+        dialog.lpstrInitialDir = str(Path.home())  # pylint: disable=invalid-name
+        dialog.lpstrTitle = "Save GEQUDIO XML"  # pylint: disable=invalid-name
+        dialog.Flags = (  # pylint: disable=invalid-name
+            0x00000002  # OFN_OVERWRITEPROMPT
+            | 0x00000800  # OFN_PATHMUSTEXIST
+            | 0x00000004  # OFN_HIDEREADONLY
+            | 0x00080000  # OFN_NOCHANGEDIR
+        )
+        dialog.lpstrDefExt = "xml"  # pylint: disable=invalid-name
+
+        commdlg = ctypes.windll.comdlg32
+        commdlg.GetSaveFileNameW.argtypes = [ctypes.POINTER(OPENFILENAMEW)]
+        commdlg.GetSaveFileNameW.restype = ctypes.wintypes.BOOL
+
+        if commdlg.GetSaveFileNameW(ctypes.byref(dialog)):
+            return buffer.value
+
+        return None
+
+    if sys.platform.startswith("linux"):
+        zenity = shutil.which("zenity")
+
+        if zenity:
+            result = subprocess.run(
+                [
+                    zenity,
+                    "--file-selection",
+                    "--save",
+                    "--confirm-overwrite",
+                    "--title=Save GEQUDIO XML",
+                    "--filename=" + default_path,
+                    "--file-filter=XML files | *.xml",
+                    "--file-filter=All files | *",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+            if result.returncode == 0:
+                return result.stdout.strip() or None
+
+            return None
+
+        kdialog = shutil.which("kdialog")
+
+        if kdialog:
+            result = subprocess.run(
+                [
+                    kdialog,
+                    "--getsavefilename",
+                    default_path,
+                    "*.xml|XML files",
+                    "--title",
+                    "Save GEQUDIO XML",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+            if result.returncode == 0:
+                return result.stdout.strip() or None
+
+            return None
+
+    output_path, _ = QFileDialog.getSaveFileName(
+        parent,
+        "Save GEQUDIO XML",
+        default_path,
+        "XML files (*.xml);;All files (*)",
+        options=QFileDialog.Option(0),
+    )
+
+    return output_path or None
+
+
+def changelog_path() -> Path | None:
+    """
+    Locate CHANGELOG.md in source or frozen desktop builds.
+
+    :return: Path to CHANGELOG.md or None.
+    """
+
+    candidates = []
+    bundled_dir = getattr(sys, "_MEIPASS", None)
+
+    if bundled_dir:
+        candidates.append(Path(bundled_dir) / "CHANGELOG.md")
+
+    candidates.append(Path(__file__).resolve().parents[2] / "CHANGELOG.md")
+
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+
+    return None
+
+
+def latest_changelog() -> tuple[str, list[tuple[str, list[str]]]]:
+    """
+    Read the latest version section from CHANGELOG.md.
+
+    :return: Tuple of release date and categorized release notes.
+    """
+
+    path = changelog_path()
+
+    if path is None:
+        return "", []
+
+    return latest_release(path, __version__)
+
+
+def show_about_dialog(parent: QMainWindow) -> None:  # pylint: disable=too-many-locals
+    """
+    Show the application About dialog.
+
+    :param parent: Parent main window.
+    :return: None
+    """
+
+    dialog = QDialog(parent)
+    dialog.setWindowTitle("About Nextcloud Contacts to GEQUDIO")
+    dialog.setWindowIcon(application_icon())
+    dialog.setMinimumWidth(620)
+    dialog.setMinimumHeight(520)
+
+    layout = QVBoxLayout(dialog)
+
+    header = QHBoxLayout()
+    logo = QLabel()
+    logo.setPixmap(application_icon().pixmap(96, 96))
+    header.addWidget(logo)
+
+    title = QLabel(
+        f"<b>Nextcloud Contacts to GEQUDIO</b><br>"
+        f"Version {html.escape(__version__)}"
+    )
+    title.setTextFormat(Qt.TextFormat.RichText)
+    title.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+    header.addWidget(title)
+    header.addStretch()
+    layout.addLayout(header)
+
+    release_date, sections = latest_changelog()
+    changelog_url = f"{__github_repo__.rstrip('/')}/blob/master/CHANGELOG.md"
+    changelog_html = ""
+
+    if sections:
+        heading = f"<b>What&apos;s New in Version {html.escape(__version__)}"
+        if release_date:
+            heading += f" ({html.escape(release_date)})"
+        heading += "</b>"
+        changelog_html = f"<p>{heading}</p>"
+
+        for section_name, notes in sections:
+            changelog_html += f"<p><b>{html.escape(section_name)}</b></p><ul>"
+            for note in notes:
+                changelog_html += f"<li>{html.escape(note)}</li>"
+            changelog_html += "</ul>"
+
+    browser = QTextBrowser()
+    browser.setOpenExternalLinks(True)
+    browser.setHtml(
+        "<p>Convert your Nextcloud Contacts to an XML file that your GEQUDIO "
+        "phone can read.</p>"
+        f"<p><b>Author:</b> Peter Pfeufer<br>"
+        f"<b>License:</b> GPL-3.0-or-later<br>"
+        f'<a href="{html.escape(__github_repo__, quote=True)}">GitHub repository</a> '
+        f'| <a href="{html.escape(changelog_url, quote=True)}">Full changelog</a> '
+        f'| <a href="https://ko-fi.com/ppfeufer">Buy Me a Coffee!</a></p>'
+        f"{changelog_html}"
+    )
+    layout.addWidget(browser)
+
+    close_button = QPushButton("Close")
+    close_button.clicked.connect(dialog.accept)
+    layout.addWidget(close_button)
+    dialog.exec()
+
+
+class ExportWorker(QThread):
+    """
+    Worker thread to export contacts from Nextcloud to GEQUDIO XML.
+    """
+
+    finished = Signal(int, str)
+    failed = Signal(str)
+
+    def __init__(self, settings_path: Path, output_path: Path):
+        """
+        Initialize the ExportWorker with the settings and output paths.
+
+        :param settings_path: The path to the settings file.
+        :param output_path: The path to the output file.
+        """
+
+        super().__init__()
+
+        self.settings_path = settings_path
+        self.output_path = output_path
+
+    def run(self) -> None:
+        """
+        Run the export process in a separate thread.
+
+        :return: None
+        """
+
+        try:
+            client = NextcloudWebDAVClient(
+                settings_path=self.settings_path,
+                output_path=self.output_path,
+            )
+            contacts = client.download_all_contacts()
+
+            client.create_gequdio_contact_xml(
+                contacts,
+                write_path=str(self.output_path),
+            )
+
+            self.finished.emit(len(contacts), str(self.output_path))
+        except Exception as exc:  # pylint: disable=broad-exception-caught
+            self.failed.emit(str(exc))
+
+
+class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
+    """
+    Main window for the Nextcloud Contacts to GEQUDIO desktop application.
+    """
+
+    def __init__(self):
+        """
+        Initialize the main window and its components.
+        """
+
+        super().__init__()
+
+        self.setWindowTitle(f"Nextcloud Contacts to GEQUDIO {__version__}")
+        self.setWindowIcon(application_icon())
+        self.setMinimumWidth(620)
+
+        self.config_dir = desktop_config_dir()
+        self.config_dir.mkdir(parents=True, exist_ok=True)
+        self.settings_path = self.config_dir / "settings.ini"
+        self.worker = None
+
+        central = QWidget()
+        layout = QVBoxLayout(central)
+        form = QFormLayout()
+
+        self.url = QLineEdit()
+        self.user = QLineEdit()
+        self.password = QLineEdit()
+        self.password.setEchoMode(QLineEdit.EchoMode.Password)
+        self.addressbook = QLineEdit("contacts")
+        self.verify_ssl = QCheckBox("Verify SSL certificate")
+        self.verify_ssl.setChecked(True)
+
+        form.addRow("Nextcloud URL:", self.url)
+        form.addRow("Username:", self.user)
+        form.addRow("Password:", self.password)
+        form.addRow("Addressbook:", self.addressbook)
+        form.addRow("", self.verify_ssl)
+        layout.addLayout(form)
+
+        buttons = QHBoxLayout()
+        self.save_button = QPushButton("Save settings")
+        self.export_button = QPushButton("Create GEQUDIO XML")
+        buttons.addWidget(self.save_button)
+        buttons.addWidget(self.export_button)
+        layout.addLayout(buttons)
+
+        self.settings_status = QLabel(f"Settings: {self.settings_path}")
+        self.settings_status.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+        )
+        layout.addWidget(self.settings_status)
+
+        self.status = QLabel("Ready")
+        self.status.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+        )
+        layout.addWidget(self.status)
+        self.setCentralWidget(central)
+
+        menu_bar = self.menuBar()
+        help_menu = QMenu("&Help", menu_bar)
+        about_action = help_menu.addAction("About…")
+        about_action.triggered.connect(lambda: show_about_dialog(self))
+        help_button = QPushButton("&Help", menu_bar)
+        help_button.setFlat(True)
+        help_button.setMenu(help_menu)
+        menu_bar.setCornerWidget(help_button, Qt.Corner.TopRightCorner)
+
+        self.save_button.clicked.connect(self.save_settings)
+        self.export_button.clicked.connect(self.export_contacts)
+        self.load_settings()
+
+    def load_settings(self) -> None:
+        """
+        Load settings from the configuration file and populate the UI fields.
+
+        :return: None
+        """
+
+        if not self.settings_path.exists():
+            return
+
+        config = configparser.ConfigParser()
+        config.read(self.settings_path)
+
+        if "nextcloud" not in config:
+            return
+
+        section = config["nextcloud"]
+
+        self.url.setText(section.get("url", ""))
+        self.user.setText(section.get("user", ""))
+        self.password.setText(section.get("password", ""))
+        self.addressbook.setText(section.get("addressbook", "contacts"))
+        self.verify_ssl.setChecked(section.getboolean("verify_ssl", True))
+
+    def save_settings(self) -> bool:
+        """
+        Save the current settings to the configuration file.
+
+        :return: True if the settings were saved successfully, False otherwise.
+        """
+
+        config = configparser.ConfigParser()
+        config["nextcloud"] = {
+            "url": self.url.text().strip(),
+            "user": self.user.text().strip(),
+            "password": self.password.text(),
+            "addressbook": self.addressbook.text().strip() or "contacts",
+            "verify_ssl": "True" if self.verify_ssl.isChecked() else "False",
+        }
+
+        try:
+            with self.settings_path.open("w", encoding="utf-8") as settings_file:
+                config.write(settings_file)
+
+            self.status.setText("Settings saved.")
+
+            return True
+        except OSError as exc:
+            QMessageBox.critical(self, "Could not save settings", str(exc))
+
+            return False
+
+    def export_contacts(self) -> None:
+        """
+        Export contacts to an XML file.
+
+        :return: None
+        """
+
+        if not self.save_settings():
+            return
+
+        output_path = select_output_file(self)
+
+        if not output_path:
+            self.status.setText("XML export cancelled.")
+
+            return
+
+        if not output_path.lower().endswith(".xml"):
+            output_path += ".xml"
+
+        self.export_button.setEnabled(False)
+        self.save_button.setEnabled(False)
+        self.status.setText("Fetching contacts...")
+        self.worker = ExportWorker(self.settings_path, Path(output_path))
+        self.worker.finished.connect(self.export_finished)
+        self.worker.failed.connect(self.export_failed)
+        self.worker.start()
+
+    def export_finished(self, count: int, output: str) -> None:
+        """
+        Handle the completion of the export process.
+
+        :param count: The number of contacts exported.
+        :param output: The path to the output XML file.
+        :return: None
+        """
+
+        self.export_button.setEnabled(True)
+        self.save_button.setEnabled(True)
+        self.status.setText(f"Created {count} contacts in:\n{output}")
+
+    def export_failed(self, message: str) -> None:
+        """
+        Handle a failed export process.
+
+        :param message: The error message describing the failure.
+        :return: None
+        """
+
+        self.export_button.setEnabled(True)
+        self.save_button.setEnabled(True)
+        self.status.setText("Export failed.")
+
+        QMessageBox.critical(self, "Export failed", message)
+
+
+def main() -> None:
+    """
+    Main entry point for the desktop application.
+
+    :return: None
+    """
+
+    app = QApplication(sys.argv)
+    app.setApplicationName("Nextcloud Contacts to GEQUDIO")
+    app.setApplicationDisplayName("Nextcloud Contacts to GEQUDIO")
+    app.setDesktopFileName("nextcloud-contacts-to-gequdio")
+    app.setWindowIcon(application_icon())
+
+    window = MainWindow()
+    window.show()
+
+    sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()
