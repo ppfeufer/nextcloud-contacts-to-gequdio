@@ -43,6 +43,8 @@ Section Order:
 
 <!-- Your changes go here -->
 
+## [4.0.0-alpha.2] - 2026-12-20
+
 ### Added
 
 - Translation support for the desktop application. The translations are managed via
@@ -182,6 +184,7 @@ Section Order:
 [3.2.1]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.2.0...v3.2.1 "v3.2.1"
 [3.3.0]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.2.1...v3.3.0 "v3.3.0"
 [4.0.0-alpha.1]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0-alpha.1 "v4.0.0-alpha.1"
+[4.0.0-alpha.2]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0-alpha.2 "v4.0.0-alpha.2"
 [in development]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...HEAD "In Development"
 [keep a changelog]: https://keepachangelog.com/en/1.0.0/ "Keep a Changelog"
 [semantic versioning]: https://semver.org/spec/v2.0.0.html "Semantic Versioning"
