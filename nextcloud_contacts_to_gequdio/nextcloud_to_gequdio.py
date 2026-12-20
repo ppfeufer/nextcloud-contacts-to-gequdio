@@ -30,13 +30,25 @@ class NextcloudWebDAVClient:
     Minimal WebDAV client for Nextcloud Contacts.
     """
 
-    def __init__(self):
+    def __init__(
+        self,
+        settings_path: str | os.PathLike[str] | None = None,
+        output_path: str | os.PathLike[str] | None = None,
+    ):
         """
         Initializes the Nextcloud WebDAV client.
         """
 
-        self.settings_path = Path(self._get_venv_path()).parent / "settings.ini"
-        self.output_path = self.settings_path.parent / "gequdio.xml"
+        self.settings_path = (
+            Path(settings_path)
+            if settings_path is not None
+            else Path(self._get_venv_path()).parent / "settings.ini"
+        )
+        self.output_path = (
+            Path(output_path)
+            if output_path is not None
+            else self.settings_path.parent / "gequdio.xml"
+        )
 
         settings = self.load_settings(str(self.settings_path))
         url = settings["url"]

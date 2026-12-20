@@ -14,6 +14,72 @@ on:
     types: [released, prereleased]
 
 jobs:
+  desktop-windows:
+    name: Windows Desktop App
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: 'pyproject.toml' # Read the Python version from the pyproject.toml file
+
+      - name: Build Windows executable
+        shell: bash
+        run: |
+          python -m venv build/windows/.venv
+          source build/windows/.venv/Scripts/activate
+          test -n "$VIRTUAL_ENV"
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[development]"
+          make desktop-windows
+
+      - name: Add Windows executable to release
+        uses: softprops/action-gh-release@v3
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          files: dist/NextcloudContactsToGequdio.exe
+
+  desktop-linux:
+    name: Linux Desktop AppImage
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: 'pyproject.toml' # Read the Python version from the pyproject.toml file
+
+      - name: Install AppImage tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget fuse libfuse2 librsvg2-bin squashfs-tools zsync
+
+      - name: Build AppImage
+        run: |
+          python -m venv build/linux/.venv
+          source build/linux/.venv/bin/activate
+          test -n "$VIRTUAL_ENV"
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[development]"
+          make desktop-linux
+
+      - name: Add AppImage to release
+        uses: softprops/action-gh-release@v3
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          files: |
+            dist/NextcloudContactsToGequdio.AppImage
+            dist/NextcloudContactsToGequdio.AppImage.zsync
+
   release:
     # Release
     name: Release
@@ -54,7 +120,8 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           # The name of the file(s) to upload
           files: |
-            dist/*
+            dist/nextcloud_contacts_to_gequdio*.tar.gz
+            dist/nextcloud_contacts_to_gequdio*.whl
 
       # Publish to PyPI using Trusted Publishing
       - name: Upload to PyPI

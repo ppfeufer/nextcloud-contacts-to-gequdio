@@ -34,8 +34,12 @@ dependencies = [
     "requests>=2.34.2",
 ]
 optional-dependencies.development = [
+    "babel>=2,<3",
     "black",
+    "build>=1,<2",
     "coverage",
+    "pyinstaller>=6,<7",
+    "pyside6>=6.8,<7",
     "pytest>=7",
     "pytest-cov",
 ]
@@ -49,8 +53,17 @@ scripts.nextcloud-contacts-to-gequdio = "nextcloud_contacts_to_gequdio.nextcloud
 
 [tool.hatch]
 version.path = "nextcloud_contacts_to_gequdio/__init__.py"
-build.include = [
-    "/nextcloud_contacts_to_gequdio",
+build.targets.wheel.packages = [ "nextcloud_contacts_to_gequdio" ]
+build.targets.wheel.exclude = [
+    "/nextcloud_contacts_to_gequdio/desktop_app",
+    "/nextcloud_contacts_to_gequdio/tests",
+]
+build.targets.sdist.exclude = [
+    "/nextcloud_contacts_to_gequdio/desktop_app",
+    "/nextcloud_contacts_to_gequdio/tests",
+]
+build.targets.sdist.only-include = [
+    "nextcloud_contacts_to_gequdio",
 ]
 
 [tool.isort]

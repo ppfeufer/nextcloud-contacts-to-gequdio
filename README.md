@@ -103,6 +103,31 @@ you to ensure that your GEQUDIO phone fetches the updated `gequdio.xml` file as
 needed. This may involve hosting the file on a web server or using another method to
 make it accessible to your phone.
 
+<!--
+## Desktop Application<a name="desktop-application"></a>
+
+If you can't run the script on a server or want a more user-friendly way to generate
+the GEQUDIO XML file, you can use the desktop application. It provides a graphical
+interface to configure settings and generate the XML file.
+
+Prebuilt releases are available from GitHub releases. You can download the appropriate
+version for your operating system:
+
+### Prebuilt Releases<a name="prebuilt-releases"></a>
+
+#### Windows<a name="windows"></a>
+
+`NextcloudContactsToGequdio.exe` -> [Download](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/releases/latest/download/NextcloudContactsToGequdio.exe)
+
+#### Linux (x86_64)<a name="linux-x86_64"></a>
+
+`NextcloudContactsToGequdio.AppImage` -> [Download](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/releases/latest/download/NextcloudContactsToGequdio.AppImage)
+
+#### MacOS<a name="macos"></a>
+
+Nope…
+-->
+
 ## Importing Contacts to Your Gequdio Phone<a name="importing-contacts-to-your-gequdio-phone"></a>
 
 - Import the generated `gequdio.xml` file into your GEQUDIO phone as per its instructions.

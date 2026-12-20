@@ -43,6 +43,35 @@ Section Order:
 
 <!-- Your changes go here -->
 
+### Changed
+
+- App window title cleaned up
+
+## [4.0.0-alpha.3] - 2026-12-20
+
+### Fixed
+
+- Windows title duplication when switching to another language
+
+### Changed
+
+- Close Help -> About menu after being clicked
+
+## [4.0.0-alpha.2] - 2026-12-20
+
+### Added
+
+- Translation support for the desktop application. The translations are managed via
+  Weblate and can be found [here](https://weblate.ppfeufer.de/projects/python-apps/nextcloud-contacts-to-gequdio/).
+
+## [4.0.0-alpha.1] - 2026-12-19
+
+### Added
+
+- Desktop application for Linux and Windows. These applications do not need the server
+  script to be installed and can be run directly from the downloaded executable or
+  AppImage. The applications can be downloaded from the [GitHub releases page](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/releases).
+
 ## [3.3.0] - 2026-12-10
 
 ### Added
@@ -168,6 +197,9 @@ Section Order:
 [3.2.0]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.1.0...v3.2.0 "v3.2.0"
 [3.2.1]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.2.0...v3.2.1 "v3.2.1"
 [3.3.0]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.2.1...v3.3.0 "v3.3.0"
+[4.0.0-alpha.1]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0-alpha.1 "v4.0.0-alpha.1"
+[4.0.0-alpha.2]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0-alpha.2 "v4.0.0-alpha.2"
+[4.0.0-alpha.3]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0-alpha.3 "v4.0.0-alpha.3"
 [in development]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...HEAD "In Development"
 [keep a changelog]: https://keepachangelog.com/en/1.0.0/ "Keep a Changelog"
 [semantic versioning]: https://semver.org/spec/v2.0.0.html "Semantic Versioning"
