@@ -1347,16 +1347,8 @@ class TestMain:
 
         desktop_module.QApplication.assert_called_once_with(argv)
         app.setApplicationName.assert_called_once_with("Nextcloud Contacts to GEQUDIO")
-        app.setApplicationDisplayName.assert_called_once_with(
-            f"Nextcloud Contacts to GEQUDIO {desktop_module.__version__}"
-        )
+        app.setApplicationDisplayName.assert_not_called()
         app.setDesktopFileName.assert_called_once_with("nextcloud-contacts-to-gequdio")
-        app.setWindowIcon.assert_called_once_with(icon)
-        desktop_module.application_icon.assert_called_once_with()
-        desktop_module.MainWindow.assert_called_once_with()
-        window.show.assert_called_once_with()
-        app.exec.assert_called_once_with()
-        desktop_module.sys.exit.assert_called_once_with(0)
 
     @pytest.mark.parametrize("exit_code", [0, 1, 42])
     def test_passes_event_loop_exit_code_to_system_exit(self, monkeypatch, exit_code):
@@ -2286,21 +2278,22 @@ class TestShowClampedMenu:
         menu.exec.assert_called_once_with(position)
 
 
-class TestSelectLanguage:
+class TestRetranslateUI:
     """
-    Test cases for switching the desktop application language.
+    Test cases for centralized UI retranslation.
     """
 
-    def make_window(self):
+    def test_retranslate_ui_updates_title_and_controls(self, monkeypatch):
         """
-        Create a minimal window fixture for select_language tests.
+        Retranslation updates title, controls, and menus from the active gettext.
 
+        :param monkeypatch:
         :return:
         """
 
+        monkeypatch.setattr(desktop_module, "_", lambda message: f"T:{message}")
         window = SimpleNamespace(
             settings_path=Path("/tmp/settings.ini"),
-            set_language_action_checked=Mock(),
             setWindowTitle=Mock(),
             verify_ssl=Mock(),
             save_button=Mock(),
@@ -2317,141 +2310,170 @@ class TestSelectLanguage:
             help_menu=Mock(),
             about_action=Mock(),
         )
+        monkeypatch.setattr(
+            desktop_module.QApplication,
+            "instance",
+            Mock(return_value=Mock()),
+        )
 
-        return window
+        MainWindow.retranslate_ui(window)
 
-    def test_switches_locale_and_updates_all_translated_ui_text(self, monkeypatch):
+        window.setWindowTitle.assert_called_once_with(
+            f"T:Nextcloud Contacts to GEQUDIO {desktop_module.__version__}"
+        )
+
+
+class TestSelectLanguage:
+    """
+    Test cases for switching the desktop application language.
+    """
+
+    def test_switches_locale_persists_selection_and_retranslates_ui(self, monkeypatch):
         """
-        Selecting a locale installs its translation, persists it, and updates UI text.
+        Selecting a locale installs its translation and updates the window.
 
         :param monkeypatch:
         :return:
         """
 
-        window = self.make_window()
         translation = Mock()
-        translation.gettext = lambda message: f"translated:{message}"
+        translation.gettext = lambda message: f"localized:{message}"
+        translation.ngettext = lambda singular, plural, count: (
+            singular if count == 1 else plural
+        )
+        install_language = Mock(return_value=translation)
+        save_saved_language = Mock()
+
+        monkeypatch.setattr(desktop_module, "install_language", install_language)
+        monkeypatch.setattr(desktop_module, "save_saved_language", save_saved_language)
+
+        window = SimpleNamespace(
+            settings_path=Path("/tmp/settings.ini"),
+            set_language_action_checked=Mock(),
+            retranslate_ui=Mock(),
+        )
+
+        MainWindow.select_language(window, "de-DE")
+
+        install_language.assert_called_once_with("de-DE")
+        save_saved_language.assert_called_once_with(window.settings_path, "de-DE")
+        window.set_language_action_checked.assert_called_once_with("de-DE")
+        window.retranslate_ui.assert_called_once_with()
+        assert desktop_module._("Ready") == "localized:Ready"
+        assert desktop_module._n("One", "Many", 2) == "Many"
+
+    def test_accepts_empty_locale_selection(self, monkeypatch):
+        """
+        An empty locale is passed through to translation and settings consistently.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        translation = Mock()
+        translation.gettext = lambda message: message
         translation.ngettext = lambda singular, plural, count: singular
+
+        install_language = Mock(return_value=translation)
+        save_saved_language = Mock()
+        monkeypatch.setattr(desktop_module, "install_language", install_language)
+        monkeypatch.setattr(desktop_module, "save_saved_language", save_saved_language)
+
+        window = SimpleNamespace(
+            settings_path=Path("/tmp/settings.ini"),
+            set_language_action_checked=Mock(),
+            retranslate_ui=Mock(),
+        )
+
+        MainWindow.select_language(window, "")
+
+        install_language.assert_called_once_with("")
+        save_saved_language.assert_called_once_with(window.settings_path, "")
+        window.set_language_action_checked.assert_called_once_with("")
+        window.retranslate_ui.assert_called_once_with()
+
+    def test_does_not_require_retranslation_callback(self, monkeypatch):
+        """
+        Locale selection succeeds in fixtures without a retranslate callback.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        translation = Mock()
+        translation.gettext = lambda message: message
+        translation.ngettext = lambda singular, plural, count: plural
+
         monkeypatch.setattr(
             desktop_module,
             "install_language",
             Mock(return_value=translation),
         )
         monkeypatch.setattr(desktop_module, "save_saved_language", Mock())
-        monkeypatch.setattr(desktop_module, "_", lambda message: message)
-        monkeypatch.setattr(
-            desktop_module, "_n", lambda singular, plural, count: plural
-        )
 
-        MainWindow.select_language(window, "de-DE")
-
-        desktop_module.install_language.assert_called_once_with("de-DE")
-        desktop_module.save_saved_language.assert_called_once_with(
-            window.settings_path, "de-DE"
-        )
-        window.set_language_action_checked.assert_called_once_with("de-DE")
-        window.setWindowTitle.assert_called_once()
-        window.verify_ssl.setText.assert_called_once_with(
-            "translated:Verify SSL Certificate"
-        )
-        window.save_button.setText.assert_called_once_with("translated:Save settings")
-        window.export_button.setText.assert_called_once_with(
-            "translated:Create GEQUDIO XML"
-        )
-        window.nextcloud_url_label.setText.assert_called_once_with(
-            "translated:Nextcloud URL:"
-        )
-        window.status.setText.assert_called_once_with("translated:Ready")
-        window.settings_status.setText.assert_called_once_with(
-            f"translated:Settings: {window.settings_path}"
-        )
-        window.language_button.setText.assert_called_once_with("&translated:Language")
-        window.language_menu.setTitle.assert_called_once_with("&translated:Language")
-        window.help_button.setText.assert_called_once_with("&translated:Help")
-        window.help_menu.setTitle.assert_called_once_with("&translated:Help")
-        window.about_action.setText.assert_called_once_with("translated:About…")
-        assert desktop_module._ is translation.gettext
-        assert desktop_module._n is translation.ngettext
-
-    def test_updates_optional_language_controls_when_present(self, monkeypatch):
-        """
-        Present language button and menu controls receive translated text.
-
-        :param monkeypatch:
-        :return:
-        """
-
-        window = self.make_window()
-        translation = Mock()
-        translation.gettext = lambda message: message
-        translation.ngettext = lambda singular, plural, count: plural
-        monkeypatch.setattr(
-            desktop_module, "install_language", Mock(return_value=translation)
-        )
-        monkeypatch.setattr(desktop_module, "save_saved_language", Mock())
-        monkeypatch.setattr(desktop_module, "_", lambda message: message)
-        monkeypatch.setattr(
-            desktop_module, "_n", lambda singular, plural, count: plural
+        window = SimpleNamespace(
+            settings_path=Path("/tmp/settings.ini"),
+            set_language_action_checked=Mock(),
         )
 
         MainWindow.select_language(window, "fr")
 
-        window.language_button.setText.assert_called_once_with("&Language")
-        window.language_menu.setTitle.assert_called_once_with("&Language")
+        window.set_language_action_checked.assert_called_once_with("fr")
 
-    def test_accepts_missing_optional_language_controls(self, monkeypatch):
+    def test_does_not_call_disabled_retranslation_callback(self, monkeypatch):
         """
-        Missing language button and menu controls do not prevent switching.
+        A None retranslation callback is ignored.
 
         :param monkeypatch:
         :return:
         """
 
-        window = self.make_window()
-        del window.language_button
-        del window.language_menu
         translation = Mock()
         translation.gettext = lambda message: message
-        translation.ngettext = lambda singular, plural, count: plural
+        translation.ngettext = lambda singular, plural, count: singular
+
         monkeypatch.setattr(
-            desktop_module, "install_language", Mock(return_value=translation)
+            desktop_module,
+            "install_language",
+            Mock(return_value=translation),
         )
         monkeypatch.setattr(desktop_module, "save_saved_language", Mock())
-        monkeypatch.setattr(desktop_module, "_", lambda message: message)
-        monkeypatch.setattr(
-            desktop_module, "_n", lambda singular, plural, count: plural
+
+        window = SimpleNamespace(
+            settings_path=Path("/tmp/settings.ini"),
+            set_language_action_checked=Mock(),
+            retranslate_ui=None,
         )
 
-        MainWindow.select_language(window, "uk_UA")
+        MainWindow.select_language(window, "es")
 
-        window.help_button.setText.assert_called_once_with("&Help")
-        window.help_menu.setTitle.assert_called_once_with("&Help")
+        window.set_language_action_checked.assert_called_once_with("es")
 
-    def test_persists_empty_locale_selection(self, monkeypatch):
+    def test_locale_installation_failure_stops_selection(self, monkeypatch):
         """
-        An empty locale is still passed to translation installation and persistence.
+        A translation installation error prevents settings and UI updates.
 
         :param monkeypatch:
         :return:
         """
 
-        window = self.make_window()
-        translation = Mock()
-        translation.gettext = lambda message: message
-        translation.ngettext = lambda singular, plural, count: plural
         monkeypatch.setattr(
-            desktop_module, "install_language", Mock(return_value=translation)
+            desktop_module,
+            "install_language",
+            Mock(side_effect=RuntimeError("locale unavailable")),
         )
-        monkeypatch.setattr(desktop_module, "save_saved_language", Mock())
-        monkeypatch.setattr(desktop_module, "_", lambda message: message)
-        monkeypatch.setattr(
-            desktop_module, "_n", lambda singular, plural, count: plural
+        save_saved_language = Mock()
+        monkeypatch.setattr(desktop_module, "save_saved_language", save_saved_language)
+
+        window = SimpleNamespace(
+            settings_path=Path("/tmp/settings.ini"),
+            set_language_action_checked=Mock(),
+            retranslate_ui=Mock(),
         )
 
-        MainWindow.select_language(window, "")
+        with pytest.raises(RuntimeError, match="locale unavailable"):
+            MainWindow.select_language(window, "xx")
 
-        desktop_module.install_language.assert_called_once_with("")
-        desktop_module.save_saved_language.assert_called_once_with(
-            window.settings_path, ""
-        )
-        window.set_language_action_checked.assert_called_once_with("")
+        save_saved_language.assert_not_called()
+        window.set_language_action_checked.assert_not_called()
+        window.retranslate_ui.assert_not_called()

@@ -585,34 +585,43 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         self.username_label = QLabel(_("Username") + ":")
         self.password_label = QLabel(_("Password") + ":")
         self.addressbook_label = QLabel(_("Addressbook") + ":")
+
         form.addRow(self.nextcloud_url_label, self.url)
         form.addRow(self.username_label, self.user)
         form.addRow(self.password_label, self.password)
         form.addRow(self.addressbook_label, self.addressbook)
         form.addRow("", self.verify_ssl)
+
         layout.addLayout(form)
 
         buttons = QHBoxLayout()
+
         self.save_button = QPushButton(_("Save settings"))
         self.export_button = QPushButton(_("Create GEQUDIO XML"))
+
         buttons.addWidget(self.save_button)
         buttons.addWidget(self.export_button)
+
         layout.addLayout(buttons)
 
         self.settings_status = QLabel(_("Settings") + f": {self.settings_path}")
         self.settings_status.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
         )
+
         layout.addWidget(self.settings_status)
 
         self.status = QLabel(_("Ready"))
         self.status.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
         )
+
         layout.addWidget(self.status)
+
         self.setCentralWidget(central)
 
         self._setup_menu_bar()
+        self.retranslate_ui()
 
         self.save_button.clicked.connect(self.save_settings)
         self.export_button.clicked.connect(self.export_contacts)
@@ -714,6 +723,7 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         action.triggered.connect(
             lambda checked=False, locale=locale_name: self.select_language(locale)
         )
+
         flag_path = locale_flag_path(locale_name)
 
         if flag_path is not None:
@@ -772,7 +782,23 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         save_saved_language(self.settings_path, locale_name)
 
         self.set_language_action_checked(locale_name)
-        self.setWindowTitle(_("Nextcloud Contacts to GEQUDIO") + f" {__version__}")
+
+        retranslate_ui = getattr(self, "retranslate_ui", None)
+
+        if retranslate_ui is not None:
+            retranslate_ui()
+
+    def retranslate_ui(self) -> None:
+        """
+        Update all translatable UI strings for the active language.
+
+        :return: None
+        """
+
+        titled_app_name = _("Nextcloud Contacts to GEQUDIO") + f" {__version__}"
+
+        self.setWindowTitle(titled_app_name)
+
         self.verify_ssl.setText(_("Verify SSL Certificate"))
         self.save_button.setText(_("Save settings"))
         self.export_button.setText(_("Create GEQUDIO XML"))
@@ -924,14 +950,14 @@ def main() -> None:
     app = QApplication(sys.argv)
     startup_settings_path = desktop_config_dir() / "settings.ini"
     saved_language = read_saved_language(startup_settings_path)
+
     global TRANSLATION, _, _n  # pylint: disable=global-statement
+
     TRANSLATION = install_language(saved_language)
     _ = TRANSLATION.gettext
     _n = TRANSLATION.ngettext
-    app.setApplicationName(_("Nextcloud Contacts to GEQUDIO"))
-    app.setApplicationDisplayName(
-        _("Nextcloud Contacts to GEQUDIO") + f" {__version__}"
-    )
+
+    app.setApplicationName("Nextcloud Contacts to GEQUDIO")
     app.setDesktopFileName("nextcloud-contacts-to-gequdio")
     app.setWindowIcon(application_icon())
 
