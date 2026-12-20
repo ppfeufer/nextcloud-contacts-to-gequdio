@@ -34,6 +34,7 @@ dependencies = [
     "requests>=2.34.2",
 ]
 optional-dependencies.development = [
+    "babel>=2,<3",
     "black",
     "build>=1,<2",
     "coverage",

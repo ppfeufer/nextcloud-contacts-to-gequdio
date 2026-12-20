@@ -191,6 +191,10 @@ def main() -> None:  # pylint: disable=too-many-locals, too-many-statements
 
     print("Installing Windows build dependencies...")
 
+    project_wine_for_extra = (
+        "Z:" + str(project_dir).replace("/", "\\") + r"[development]"
+    )
+
     run(
         [
             wine,
@@ -200,9 +204,8 @@ def main() -> None:  # pylint: disable=too-many-locals, too-many-statements
             "install",
             "--upgrade",
             "pip",
-            "PyInstaller>=6,<7",
-            "PySide6>=6.8,<7",
-            "requests>=2.34.2",
+            "-e",
+            project_wine_for_extra,
         ],
         env,
     )
@@ -264,12 +267,24 @@ def main() -> None:  # pylint: disable=too-many-locals, too-many-statements
             icon_png_wine + r";nextcloud_contacts_to_gequdio/desktop_app/resources",
             "--add-data",
             changelog_wine + r";.",
+            "--add-data",
+            project_wine
+            + r"\nextcloud_contacts_to_gequdio\desktop_app\resources\flags"
+            + r";nextcloud_contacts_to_gequdio\desktop_app\resources\flags",
+            "--add-data",
+            project_wine
+            + r"\nextcloud_contacts_to_gequdio\desktop_app\l10n"
+            + r";nextcloud_contacts_to_gequdio\desktop_app\l10n",
             "--hidden-import",
             "PySide6.QtCore",
             "--hidden-import",
             "PySide6.QtGui",
             "--hidden-import",
             "PySide6.QtWidgets",
+            "--hidden-import",
+            "babel",
+            "--collect-all",
+            "babel",
             "--paths",
             project_wine,
             "--hidden-import",

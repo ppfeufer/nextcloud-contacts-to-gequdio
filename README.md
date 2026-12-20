@@ -20,11 +20,6 @@ ______________________________________________________________________
 
 - [Requirements](#requirements)
 - [Installation and Usage](#installation-and-usage)
-- [Desktop Application](#desktop-application)
-  - [Prebuilt Releases](#prebuilt-releases)
-    - [Windows](#windows)
-    - [Linux (x86_64)](#linux-x86_64)
-    - [MacOS](#macos)
 - [Importing Contacts to Your Gequdio Phone](#importing-contacts-to-your-gequdio-phone)
 - [Update](#update)
 - [Changelog](#changelog)
@@ -108,6 +103,7 @@ you to ensure that your GEQUDIO phone fetches the updated `gequdio.xml` file as
 needed. This may involve hosting the file on a web server or using another method to
 make it accessible to your phone.
 
+<!--
 ## Desktop Application<a name="desktop-application"></a>
 
 If you can't run the script on a server or want a more user-friendly way to generate
@@ -130,6 +126,7 @@ version for your operating system:
 #### MacOS<a name="macos"></a>
 
 Nope…
+-->
 
 ## Importing Contacts to Your Gequdio Phone<a name="importing-contacts-to-your-gequdio-phone"></a>
 
