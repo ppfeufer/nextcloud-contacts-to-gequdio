@@ -24,25 +24,15 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Set up Python
-        id: python
-        shell: bash
-        run: |
-          supported_python=$(python nextcloud_contacts_to_gequdio/desktop_app/scripts/build_windows_desktop.py --print-supported-python)
-          echo "version=$supported_python" >> "$GITHUB_OUTPUT"
-
-      - name: Set up Python runtime
         uses: actions/setup-python@v7
         with:
-          python-version: ${{ steps.python.outputs.version }}
+          python-version-file: 'pyproject.toml' # Read the Python version from the pyproject.toml file
 
       - name: Build Windows executable
         shell: bash
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[development]"
-          pyinstaller --clean --noconfirm --onefile --windowed --name NextcloudContactsToGequdio --paths "$GITHUB_WORKSPACE" --distpath build/windows/dist --workpath build/windows/pyinstaller --specpath build/windows/pyinstaller --icon "$GITHUB_WORKSPACE/nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.ico" --hidden-import PySide6.QtCore --hidden-import PySide6.QtGui --hidden-import PySide6.QtWidgets --hidden-import babel --hidden-import nextcloud_contacts_to_gequdio --hidden-import nextcloud_contacts_to_gequdio.nextcloud_to_gequdio --collect-all babel --collect-all nextcloud_contacts_to_gequdio --add-data "$GITHUB_WORKSPACE/nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png;nextcloud_contacts_to_gequdio/desktop_app/resources" --add-data "$GITHUB_WORKSPACE/nextcloud_contacts_to_gequdio/desktop_app/resources/flags;nextcloud_contacts_to_gequdio/desktop_app/resources/flags" --add-data "$GITHUB_WORKSPACE/CHANGELOG.md;." --add-data "$GITHUB_WORKSPACE/nextcloud_contacts_to_gequdio/desktop_app/l10n;nextcloud_contacts_to_gequdio/desktop_app/l10n" "$GITHUB_WORKSPACE/nextcloud_contacts_to_gequdio/desktop_app/desktop.py"
-          mkdir -p dist
-          cp build/windows/dist/NextcloudContactsToGequdio.exe dist/NextcloudContactsToGequdio.exe
+          make desktop-windows
 
       - name: Add Windows executable to release
         uses: softprops/action-gh-release@v3
@@ -72,29 +62,7 @@ jobs:
       - name: Build AppImage
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[development]"
-          make desktop-icon
-          pyinstaller --clean --noconfirm --onefile --windowed --name NextcloudContactsToGequdio --paths "$GITHUB_WORKSPACE" --distpath build/linux/dist --workpath build/linux/pyinstaller --specpath build/linux/pyinstaller --hidden-import PySide6.QtCore --hidden-import PySide6.QtGui --hidden-import PySide6.QtWidgets --hidden-import babel --hidden-import nextcloud_contacts_to_gequdio --hidden-import nextcloud_contacts_to_gequdio.nextcloud_to_gequdio --collect-all babel --collect-all nextcloud_contacts_to_gequdio --add-data "$GITHUB_WORKSPACE/nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png:nextcloud_contacts_to_gequdio/desktop_app/resources" --add-data "$GITHUB_WORKSPACE/nextcloud_contacts_to_gequdio/desktop_app/resources/flags:nextcloud_contacts_to_gequdio/desktop_app/resources/flags" --add-data "$GITHUB_WORKSPACE/CHANGELOG.md:." --add-data "$GITHUB_WORKSPACE/nextcloud_contacts_to_gequdio/desktop_app/l10n:nextcloud_contacts_to_gequdio/desktop_app/l10n" nextcloud_contacts_to_gequdio/desktop_app/desktop.py
-          rm -rf build/linux/AppDir
-          mkdir -p build/linux/AppDir/usr/bin build/linux/AppDir/usr/share/applications build/linux/AppDir/usr/share/icons/hicolor/256x256/apps build/linux/AppDir/usr/share/metainfo
-          cp build/linux/dist/NextcloudContactsToGequdio build/linux/AppDir/usr/bin/
-          cp "$GITHUB_WORKSPACE/nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png" build/linux/AppDir/nextcloud-contacts-to-gequdio.png
-          cp "$GITHUB_WORKSPACE/nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png" build/linux/AppDir/usr/share/icons/hicolor/256x256/apps/nextcloud-contacts-to-gequdio.png
-          cp "$GITHUB_WORKSPACE/nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png" build/linux/AppDir/.DirIcon
-          printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Nextcloud Contacts to GEQUDIO' 'Exec=NextcloudContactsToGequdio' 'Icon=nextcloud-contacts-to-gequdio' 'StartupWMClass=NextcloudContactsToGequdio' 'Categories=Utility;' > build/linux/AppDir/usr/share/applications/nextcloud-contacts-to-gequdio.desktop
-          ln -s usr/share/applications/nextcloud-contacts-to-gequdio.desktop build/linux/AppDir/nextcloud-contacts-to-gequdio.desktop
-          printf '%s\n' '#!/bin/sh' 'HERE="$(dirname "$(readlink -f "$0")")"' 'exec "$HERE/usr/bin/NextcloudContactsToGequdio" "$@"' > build/linux/AppDir/AppRun
-          chmod +x build/linux/AppDir/AppRun
-          python nextcloud_contacts_to_gequdio/desktop_app/scripts/create_appstream.py
-          mkdir -p build/linux/tools
-          curl -L --fail https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 -o build/linux/tools/runtime-x86_64
-          chmod +x build/linux/tools/runtime-x86_64
-          mksquashfs build/linux/AppDir build/linux/rootfs.squashfs -comp gzip -noappend -root-owned -all-root
-          mkdir -p dist
-          cat build/linux/tools/runtime-x86_64 build/linux/rootfs.squashfs > dist/NextcloudContactsToGequdio.AppImage
-          rm -f build/linux/rootfs.squashfs
-          chmod +x dist/NextcloudContactsToGequdio.AppImage
-          zsyncmake -e -u "NextcloudContactsToGequdio.AppImage" -o dist/NextcloudContactsToGequdio.AppImage.zsync dist/NextcloudContactsToGequdio.AppImage
+          make desktop-linux
 
       - name: Add AppImage to release
         uses: softprops/action-gh-release@v3
@@ -144,7 +112,8 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           # The name of the file(s) to upload
           files: |
-            dist/*
+            dist/nextcloud_contacts_to_gequdio*.tar.gz
+            dist/nextcloud_contacts_to_gequdio*.whl
 
       # Publish to PyPI using Trusted Publishing
       - name: Upload to PyPI
