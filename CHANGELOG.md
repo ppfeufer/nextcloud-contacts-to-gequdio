@@ -47,6 +47,10 @@ Section Order:
 
 - Windows title duplication when switching to another language
 
+### Changed
+
+- Close Help -> About menu after being clicked
+
 ## [4.0.0-alpha.2] - 2026-12-20
 
 ### Added

@@ -672,7 +672,9 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
 
         help_menu = QMenu("&" + _("Help"), menu_bar)
         about_action = help_menu.addAction(_("About…"))
-        about_action.triggered.connect(lambda: show_about_dialog(self))
+        about_action.triggered.connect(
+            lambda: (help_menu.close(), show_about_dialog(self))
+        )
 
         self.about_action = about_action
 
@@ -681,9 +683,6 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         help_button.setAutoRaise(True)
         help_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         help_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
-        help_button.clicked.connect(
-            lambda: self._show_clamped_menu(help_menu, help_button)
-        )
         help_button.clicked.connect(
             lambda: self._show_clamped_menu(help_menu, help_button)
         )
@@ -721,7 +720,10 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         action = menu.addAction("○ " + label)
         action.setCheckable(True)
         action.triggered.connect(
-            lambda checked=False, locale=locale_name: self.select_language(locale)
+            lambda checked=False, locale=locale_name: (
+                menu.close(),
+                self.select_language(locale),
+            )
         )
 
         flag_path = locale_flag_path(locale_name)
