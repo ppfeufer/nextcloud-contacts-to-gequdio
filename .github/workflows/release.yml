@@ -45,7 +45,7 @@ jobs:
           cp build/windows/dist/NextcloudContactsToGequdio.exe dist/NextcloudContactsToGequdio.exe
 
       - name: Add Windows executable to release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           files: dist/NextcloudContactsToGequdio.exe
@@ -97,7 +97,7 @@ jobs:
           zsyncmake -e -u "NextcloudContactsToGequdio.AppImage" -o dist/NextcloudContactsToGequdio.AppImage.zsync dist/NextcloudContactsToGequdio.AppImage
 
       - name: Add AppImage to release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           files: |
