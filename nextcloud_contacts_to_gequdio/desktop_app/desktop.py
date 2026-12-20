@@ -560,7 +560,7 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
 
         super().__init__()
 
-        self.setWindowTitle(_("Nextcloud Contacts to GEQUDIO") + f" {__version__}")
+        self.setWindowTitle(_("Nextcloud Contacts to GEQUDIO"))
         self.setWindowIcon(application_icon())
         self.setMinimumWidth(620)
 
@@ -797,9 +797,8 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         :return: None
         """
 
-        titled_app_name = _("Nextcloud Contacts to GEQUDIO") + f" {__version__}"
-
-        self.setWindowTitle(titled_app_name)
+        app_name = _("Nextcloud Contacts to GEQUDIO")
+        self.setWindowTitle(app_name)
 
         self.verify_ssl.setText(_("Verify SSL Certificate"))
         self.save_button.setText(_("Save settings"))

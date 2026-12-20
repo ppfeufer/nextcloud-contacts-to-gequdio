@@ -43,6 +43,10 @@ Section Order:
 
 <!-- Your changes go here -->
 
+### Changed
+
+- App window title cleaned up
+
 ## [4.0.0-alpha.3] - 2026-12-20
 
 ### Fixed

@@ -2318,9 +2318,7 @@ class TestRetranslateUI:
 
         MainWindow.retranslate_ui(window)
 
-        window.setWindowTitle.assert_called_once_with(
-            f"T:Nextcloud Contacts to GEQUDIO {desktop_module.__version__}"
-        )
+        window.setWindowTitle.assert_called_once_with("T:Nextcloud Contacts to GEQUDIO")
 
 
 class TestSelectLanguage:

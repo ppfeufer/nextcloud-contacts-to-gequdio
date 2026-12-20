@@ -25,7 +25,7 @@ except ImportError:
     get_plural = None
 
 # Nextcloud Contacts to GEQUDIO
-from nextcloud_contacts_to_gequdio import __github_repo__, __version__  # noqa: E402
+from nextcloud_contacts_to_gequdio import __github_repo__  # noqa: E402
 from nextcloud_contacts_to_gequdio.desktop_app import __weblate_url__  # noqa: E402
 
 DESKTOP_ROOT = PROJECT_ROOT / "nextcloud_contacts_to_gequdio" / "desktop_app"
@@ -166,7 +166,7 @@ def generate_pot() -> Path:
         "#",
         'msgid ""',
         'msgstr ""',
-        f'"Project-Id-Version: nextcloud-contacts-to-gequdio {__version__}\\n"',
+        '"Project-Id-Version: Nextcloud Contacts to GEQUDIO\\n"',
         f'"Report-Msgid-Bugs-To: {__weblate_url__}\\n"',
         f'"POT-Creation-Date: {timestamp}\\n"',
         '"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\\n"',
@@ -275,7 +275,7 @@ def add_language(locale: str) -> Path:
         "#",
         'msgid ""',
         'msgstr ""',
-        f'"Project-Id-Version: nextcloud-contacts-to-gequdio {__version__}\\n"',
+        '"Project-Id-Version: Nextcloud Contacts to GEQUDIO\\n"',
         f'"Report-Msgid-Bugs-To: {__weblate_url__}\\n"',
         f'"POT-Creation-Date: {timestamp}\\n"',
         '"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\\n"',
