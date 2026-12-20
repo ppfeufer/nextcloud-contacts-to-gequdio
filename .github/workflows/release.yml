@@ -31,7 +31,11 @@ jobs:
       - name: Build Windows executable
         shell: bash
         run: |
+          python -m venv build/windows/.venv
+          source build/windows/.venv/Scripts/activate
+          test -n "$VIRTUAL_ENV"
           python -m pip install --upgrade pip
+          python -m pip install -e ".[development]"
           make desktop-windows
 
       - name: Add Windows executable to release
@@ -61,7 +65,11 @@ jobs:
 
       - name: Build AppImage
         run: |
+          python -m venv build/linux/.venv
+          source build/linux/.venv/bin/activate
+          test -n "$VIRTUAL_ENV"
           python -m pip install --upgrade pip
+          python -m pip install -e ".[development]"
           make desktop-linux
 
       - name: Add AppImage to release

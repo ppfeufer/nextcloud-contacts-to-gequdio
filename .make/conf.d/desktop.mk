@@ -52,6 +52,7 @@ l10n-compile:
 
 .PHONY: desktop
 desktop: desktop-deps desktop-icon
+	@mkdir -p dist
 	@if [ "$$(uname -s)" = "Linux" ]; then \
 		mkdir -p build/linux/pyinstaller build/linux/dist; \
 		separator=:; \
@@ -60,7 +61,7 @@ desktop: desktop-deps desktop-icon
 			--distpath build/linux/dist \
 			--workpath build/linux/pyinstaller \
 			--specpath build/linux/pyinstaller \
-			--icon nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.ico \
+			--icon "$$(pwd)/nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.ico" \
 			--add-data "$$(pwd)/nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png$${separator}nextcloud_contacts_to_gequdio/desktop_app/resources" \
 			--add-data "$$(pwd)/nextcloud_contacts_to_gequdio/desktop_app/resources/flags$${separator}nextcloud_contacts_to_gequdio/desktop_app/resources/flags" \
 			--add-data "$$(pwd)/CHANGELOG.md$${separator}." \
@@ -79,7 +80,7 @@ desktop: desktop-deps desktop-icon
 			--distpath build/windows/dist \
 			--workpath build/windows/pyinstaller \
 			--specpath build/windows/pyinstaller \
-			--icon nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.ico \
+			--icon "$$(pwd)/nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.ico" \
 			--add-data "$$(pwd)/nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png$${separator}nextcloud_contacts_to_gequdio/desktop_app/resources" \
 			--add-data "$$(pwd)/nextcloud_contacts_to_gequdio/desktop_app/resources/flags$${separator}nextcloud_contacts_to_gequdio/desktop_app/resources/flags" \
 			--add-data "$$(pwd)/CHANGELOG.md$${separator}." \
@@ -156,7 +157,7 @@ desktop-windows:
 		$(MAKE) desktop-windows-wine; \
 	else \
 		$(MAKE) desktop; \
-		cp build/windows/dist/NextcloudContactsToGequdio.exe dist/NextcloudContactsToGequdio.exe 2>/dev/null || true; \
+		cp build/windows/dist/NextcloudContactsToGequdio.exe dist/NextcloudContactsToGequdio.exe; \
 	fi
 
 .PHONY: help
