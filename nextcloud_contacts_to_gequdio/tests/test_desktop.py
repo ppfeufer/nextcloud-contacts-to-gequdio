@@ -22,7 +22,10 @@ from nextcloud_contacts_to_gequdio.desktop_app.desktop import (
     changelog_path,
     desktop_config_dir,
     latest_changelog,
+    locale_flag_path,
     main,
+    read_saved_language,
+    save_saved_language,
     select_output_file,
     show_about_dialog,
 )
@@ -72,7 +75,8 @@ class TestDesktopDependencyHandling:
 
         assert exc_info.value.code == (
             "Qt desktop dependencies are not installed. "
-            "Install PySide6 with: pip install 'PySide6>=6.8,<7'"
+            "Install development dependencies with: "
+            "pip install 'nextcloud-contacts-to-gequdio[development]'"
         )
 
     @pytest.mark.parametrize(
@@ -105,7 +109,8 @@ class TestDesktopDependencyHandling:
 
         assert exc_info.value.code == (
             "Qt desktop dependencies are not installed. "
-            "Install PySide6 with: pip install 'PySide6>=6.8,<7'"
+            "Install development dependencies with: "
+            "pip install 'nextcloud-contacts-to-gequdio[development]'"
         )
         assert isinstance(exc_info.value.__cause__, ImportError)
 
@@ -1026,7 +1031,7 @@ class TestMainWindow:
         worker.start.assert_called_once_with()
         assert not window.export_button.isEnabled()
         assert not window.save_button.isEnabled()
-        assert window.status.text() == "Fetching contacts..."
+        assert window.status.text() == "Fetching contacts…"
 
     def test_starts_export_without_duplicate_xml_extension(
         self, monkeypatch, tmp_path, qapplication
@@ -1108,7 +1113,66 @@ class TestMainWindow:
         assert window.export_button.isEnabled()
         assert window.save_button.isEnabled()
         assert window.status.text() == "Export failed."
-        critical.assert_called_once_with(window, "Export failed", "network unavailable")
+        critical.assert_called_once_with(
+            window, "Export failed.", "network unavailable"
+        )
+
+    def test_setup_menu_bar_skips_language_menu_without_available_locales(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        No language menu or language button is created when no locales are available.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        monkeypatch.setattr(desktop_module, "available_languages", lambda: [])
+        monkeypatch.setattr(desktop_module, "read_saved_language", lambda path: "en")
+
+        window = MainWindow()
+
+        assert window.language_menu is None
+        assert window.language_button is None
+
+    def test_loads_existing_settings_before_saving_current_settings(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        Existing INI settings are loaded before current controls are saved.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
+        )
+        settings_path = tmp_path / "settings.ini"
+        settings_path.write_text(
+            "[desktop]\nlanguage=de-DE\n\n[nextcloud]\nurl=old.example\n",
+            encoding="utf-8",
+        )
+        window = MainWindow()
+        window.url.setText("https://cloud.example.com")
+
+        assert window.save_settings()
+
+        config = desktop_module.configparser.ConfigParser()
+        config.read(settings_path, encoding="utf-8")
+        assert config["desktop"]["language"] == "de-DE"
+        assert config["nextcloud"]["url"] == "https://cloud.example.com"
 
 
 class TestChangelogPath:
@@ -1261,6 +1325,23 @@ class TestMain:
         monkeypatch.setattr(desktop_module, "application_icon", Mock(return_value=icon))
         monkeypatch.setattr(desktop_module, "MainWindow", Mock(return_value=window))
         monkeypatch.setattr(desktop_module.sys, "exit", Mock())
+        monkeypatch.setattr(
+            desktop_module,
+            "read_saved_language",
+            Mock(return_value="en"),
+        )
+        monkeypatch.setattr(
+            desktop_module,
+            "install_language",
+            Mock(
+                return_value=Mock(
+                    gettext=lambda message: message,
+                    ngettext=lambda singular, plural, count: (
+                        singular if count == 1 else plural
+                    ),
+                )
+            ),
+        )
 
         main()
 
@@ -1447,6 +1528,7 @@ class TestShowAboutDialog:
             "application_icon",
             Mock(return_value=icon),
         )
+        monkeypatch.setattr(desktop_module, "_", lambda message: message)
         monkeypatch.setattr(
             desktop_module,
             "latest_changelog",
@@ -1601,3 +1683,775 @@ class TestShowAboutDialog:
         assert "&lt;project&gt;" in html
         assert "<1.0>" not in html
         assert "<date>" not in html
+
+
+class TestReadSavedLanguage:
+    """
+    Test cases for reading the persisted desktop language.
+    """
+
+    def test_returns_english_when_settings_file_is_missing(self, tmp_path):
+        """
+        A missing settings file uses English as the default language.
+
+        :param tmp_path:
+        :return:
+        """
+
+        assert read_saved_language(tmp_path / "settings.ini") == "en"
+
+    def test_returns_persisted_locale(self, tmp_path):
+        """
+        A configured desktop language is returned unchanged after trimming.
+
+        :param tmp_path:
+        :return:
+        """
+
+        settings_path = tmp_path / "settings.ini"
+        settings_path.write_text("[desktop]\nlanguage=de-DE\n", encoding="utf-8")
+
+        assert read_saved_language(settings_path) == "de-DE"
+
+    def test_trims_persisted_locale_whitespace(self, tmp_path):
+        """
+        Surrounding whitespace is removed from the persisted locale.
+
+        :param tmp_path:
+        :return:
+        """
+
+        settings_path = tmp_path / "settings.ini"
+        settings_path.write_text("[desktop]\nlanguage=  uk_UA  \n", encoding="utf-8")
+
+        assert read_saved_language(settings_path) == "uk_UA"
+
+    @pytest.mark.parametrize(
+        "settings_contents",
+        [
+            "[other]\nlanguage=de-DE\n",
+            "[desktop]\n",
+            "[desktop]\nlanguage=\n",
+            "[desktop]\nlanguage=   \n",
+        ],
+    )
+    def test_returns_english_when_locale_is_missing_or_empty(
+        self, tmp_path, settings_contents
+    ):
+        """
+        Missing, absent, or blank desktop locale values use English.
+
+        :param tmp_path:
+        :param settings_contents:
+        :return:
+        """
+
+        settings_path = tmp_path / "settings.ini"
+        settings_path.write_text(settings_contents, encoding="utf-8")
+
+        assert read_saved_language(settings_path) == "en"
+
+
+class TestSaveSavedLanguage:
+    """
+    Test cases for persisting the desktop language.
+    """
+
+    def test_creates_settings_file_with_locale(self, tmp_path):
+        """
+        A missing settings file is created with the desktop language section.
+
+        :param tmp_path:
+        :return:
+        """
+
+        settings_path = tmp_path / "nested" / "settings.ini"
+        save_saved_language(settings_path, "de-DE")
+        config = desktop_module.configparser.ConfigParser()
+        config.read(settings_path, encoding="utf-8")
+        assert config["desktop"]["language"] == "de-DE"
+
+    def test_updates_existing_locale(self, tmp_path):
+        """
+        An existing desktop locale is replaced by the selected locale.
+
+        :param tmp_path:
+        :return:
+        """
+
+        settings_path = tmp_path / "settings.ini"
+        settings_path.write_text("[desktop]\nlanguage=de-DE\n", encoding="utf-8")
+        save_saved_language(settings_path, "uk_UA")
+
+        assert read_saved_language(settings_path) == "uk_UA"
+
+    def test_preserves_existing_sections_and_options(self, tmp_path):
+        """
+        Saving a language leaves other settings and sections unchanged.
+
+        :param tmp_path:
+        :return:
+        """
+
+        settings_path = tmp_path / "settings.ini"
+        settings_path.write_text(
+            "[nextcloud]\nurl=https://cloud.example.com\nuser=alice\n",
+            encoding="utf-8",
+        )
+        save_saved_language(settings_path, "fr")
+        config = desktop_module.configparser.ConfigParser()
+        config.read(settings_path, encoding="utf-8")
+
+        assert config["desktop"]["language"] == "fr"
+        assert config["nextcloud"]["url"] == "https://cloud.example.com"
+        assert config["nextcloud"]["user"] == "alice"
+
+    def test_replaces_existing_desktop_options(self, tmp_path):
+        """
+        Saving a locale updates the language while preserving desktop options.
+
+        :param tmp_path:
+        :return:
+        """
+
+        settings_path = tmp_path / "settings.ini"
+        settings_path.write_text(
+            "[desktop]\nlanguage=en\nkey=value\n",
+            encoding="utf-8",
+        )
+        save_saved_language(settings_path, "es")
+        config = desktop_module.configparser.ConfigParser()
+        config.read(settings_path, encoding="utf-8")
+
+        assert config["desktop"]["language"] == "es"
+        assert config["desktop"]["key"] == "value"
+
+    def test_saves_empty_locale_name(self, tmp_path):
+        """
+        An empty locale value is persisted as an empty desktop setting.
+
+        :param tmp_path:
+        :return:
+        """
+
+        settings_path = tmp_path / "settings.ini"
+        save_saved_language(settings_path, "")
+        config = desktop_module.configparser.ConfigParser()
+        config.read(settings_path, encoding="utf-8")
+
+        assert config["desktop"]["language"] == ""
+
+
+class TestLocaleFlagPath:
+    """
+    Test cases for locale flag icon discovery.
+    """
+
+    def test_returns_none_when_locale_has_no_territory(self, monkeypatch):
+        """
+        Locale identifiers without a mapped territory have no flag candidate.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "")
+
+        assert locale_flag_path("xx") is None
+
+    def test_returns_exact_source_flag_for_normalized_locale(
+        self, monkeypatch, tmp_path
+    ):
+        """
+        A source flag matching the normalized locale identifier is returned.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        source_dir = tmp_path / "desktop_app"
+        flag = source_dir / "resources" / "flags" / "de_DE.svg"
+        flag.parent.mkdir(parents=True)
+        flag.write_text("<svg />", encoding="utf-8")
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+        monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
+        monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "DE")
+
+        assert locale_flag_path("de-DE") == flag
+
+    def test_prefers_bundled_exact_flag_over_source_flag(self, monkeypatch, tmp_path):
+        """
+        A bundled exact flag is preferred when source and bundled copies exist.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        bundled_dir = tmp_path / "bundle"
+        bundled_flag = (
+            bundled_dir
+            / "nextcloud_contacts_to_gequdio"
+            / "desktop_app"
+            / "resources"
+            / "flags"
+            / "uk_UA.svg"
+        )
+        bundled_flag.parent.mkdir(parents=True)
+        bundled_flag.write_text("<svg bundled />", encoding="utf-8")
+
+        source_dir = tmp_path / "source" / "desktop_app"
+        source_flag = source_dir / "resources" / "flags" / "uk_UA.svg"
+        source_flag.parent.mkdir(parents=True)
+        source_flag.write_text("<svg source />", encoding="utf-8")
+
+        monkeypatch.setattr(sys, "_MEIPASS", str(bundled_dir), raising=False)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+        monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "UA")
+
+        assert locale_flag_path("uk-UA") == bundled_flag
+
+    def test_returns_source_territory_fallback_flag(self, monkeypatch, tmp_path):
+        """
+        The territory code is used when no exact locale flag exists.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        source_dir = tmp_path / "desktop_app"
+        flag = source_dir / "resources" / "flags" / "at.svg"
+        flag.parent.mkdir(parents=True)
+        flag.write_text("<svg />", encoding="utf-8")
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+        monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
+        monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "AT")
+
+        assert locale_flag_path("de-AT") == flag
+
+    def test_returns_source_base_language_fallback_flag(self, monkeypatch, tmp_path):
+        """
+        The base language code is used after territory fallback fails.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        source_dir = tmp_path / "desktop_app"
+        flag = source_dir / "resources" / "flags" / "de.svg"
+        flag.parent.mkdir(parents=True)
+        flag.write_text("<svg />", encoding="utf-8")
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+        monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
+        monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "CH")
+
+        assert locale_flag_path("de-CH") == flag
+
+    def test_ignores_directory_with_flag_name(self, monkeypatch, tmp_path):
+        """
+        A directory named like a flag is not returned as an icon file.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        source_dir = tmp_path / "desktop_app"
+        directory = source_dir / "resources" / "flags" / "fr_FR.svg"
+        directory.mkdir(parents=True)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+        monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
+        monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "FR")
+
+        assert locale_flag_path("fr-FR") is None
+
+    def test_returns_none_when_no_flag_candidate_exists(self, monkeypatch, tmp_path):
+        """
+        Missing exact and fallback flags produce no result.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        source_dir = tmp_path / "desktop_app"
+        source_dir.mkdir(parents=True)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+        monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
+        monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "ES")
+
+        assert locale_flag_path("es-ES") is None
+
+    def test_returns_bundled_territory_fallback_flag(self, monkeypatch, tmp_path):
+        """
+        Bundled fallback candidates are checked when no exact locale flag exists.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :return:
+        """
+
+        bundled_dir = tmp_path / "bundle"
+        bundled_flag = (
+            bundled_dir
+            / "nextcloud_contacts_to_gequdio"
+            / "desktop_app"
+            / "resources"
+            / "flags"
+            / "at.svg"
+        )
+        bundled_flag.parent.mkdir(parents=True)
+        bundled_flag.write_text("<svg />", encoding="utf-8")
+
+        source_dir = tmp_path / "source" / "desktop_app"
+        source_dir.mkdir(parents=True)
+        monkeypatch.setattr(sys, "_MEIPASS", str(bundled_dir), raising=False)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+        monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "AT")
+
+        assert locale_flag_path("de-AT") == bundled_flag
+
+
+class TestCreateLanguageAction:
+    """
+    Test cases for creating checkable language menu actions.
+    """
+
+    def test_creates_checkable_action_with_locale_label(self, monkeypatch):
+        """
+        A language action is checkable and displays the locale label.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        action = Mock()
+        menu = Mock()
+        menu.addAction.return_value = action
+        window = SimpleNamespace(select_language=Mock())
+        window.select_language = Mock()
+        monkeypatch.setattr(desktop_module, "locale_flag_path", lambda locale: None)
+
+        result = MainWindow._create_language_action(window, menu, "de-DE", "Deutsch")
+
+        assert result is action
+        menu.addAction.assert_called_once_with("○ Deutsch")
+        action.setCheckable.assert_called_once_with(True)
+        action.triggered.connect.assert_called_once()
+        callback = action.triggered.connect.call_args.args[0]
+        assert callable(callback)
+
+    def test_sets_locale_flag_icon_when_flag_exists(self, monkeypatch):
+        """
+        An existing locale flag becomes the action icon.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        action = Mock()
+        menu = Mock()
+        menu.addAction.return_value = action
+        window = SimpleNamespace(select_language=Mock())
+        flag_path = Path("/tmp/de_DE.svg")
+        icon = object()
+        monkeypatch.setattr(
+            desktop_module, "locale_flag_path", lambda locale: flag_path
+        )
+        monkeypatch.setattr(desktop_module, "QIcon", Mock(return_value=icon))
+
+        MainWindow._create_language_action(window, menu, "de-DE", "Deutsch")
+
+        desktop_module.QIcon.assert_called_once_with(str(flag_path))
+        action.setIcon.assert_called_once_with(icon)
+        action.setIconVisibleInMenu.assert_not_called()
+
+    def test_hides_icon_when_no_locale_flag_exists(self, monkeypatch):
+        """
+        A locale without a flag suppresses icon display in the menu.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        action = Mock()
+        menu = Mock()
+        menu.addAction.return_value = action
+        window = SimpleNamespace(select_language=Mock())
+        monkeypatch.setattr(desktop_module, "locale_flag_path", lambda locale: None)
+
+        MainWindow._create_language_action(window, menu, "xx-XX", "Unknown")
+
+        action.setIcon.assert_not_called()
+        action.setIconVisibleInMenu.assert_called_once_with(False)
+
+    def test_triggered_action_selects_the_locale(self, monkeypatch):
+        """
+        Triggering the action switches to the locale passed during creation.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        action = Mock()
+        menu = Mock()
+        menu.addAction.return_value = action
+        window = SimpleNamespace(select_language=Mock())
+        window.select_language = Mock()
+        monkeypatch.setattr(desktop_module, "locale_flag_path", lambda locale: None)
+
+        MainWindow._create_language_action(window, menu, "uk-UA", "Українська")
+        callback = action.triggered.connect.call_args.args[0]
+        callback()
+
+        window.select_language.assert_called_once_with("uk-UA")
+
+
+class TestSetLanguageActionChecked:
+    """
+    Test cases for synchronizing language menu action state.
+    """
+
+    def test_checks_only_the_selected_locale_action(self):
+        """
+        The matching locale is checked and all other locale actions are unchecked.
+
+        :return:
+        """
+
+        english_action = Mock()
+        german_action = Mock()
+        window = SimpleNamespace(
+            language_actions={"en": english_action, "de": german_action},
+            language_action_labels={"en": "English", "de": "Deutsch"},
+        )
+
+        MainWindow.set_language_action_checked(window, "de")
+
+        english_action.setChecked.assert_called_once_with(False)
+        german_action.setChecked.assert_called_once_with(True)
+        english_action.setText.assert_called_once_with("English")
+        german_action.setText.assert_called_once_with("Deutsch")
+
+    def test_uses_locale_identifier_when_display_label_is_missing(self):
+        """
+        An action without a configured label falls back to its locale identifier.
+
+        :return:
+        """
+
+        action = Mock()
+        window = SimpleNamespace(
+            language_actions={"uk_UA": action},
+            language_action_labels={},
+        )
+
+        MainWindow.set_language_action_checked(window, "en")
+
+        action.setChecked.assert_called_once_with(False)
+        action.setText.assert_called_once_with("uk_UA")
+
+    def test_accepts_no_language_actions(self):
+        """
+        A window without language actions performs no updates.
+
+        :return:
+        """
+
+        window = SimpleNamespace(
+            language_actions={},
+            language_action_labels={"de": "Deutsch"},
+        )
+
+        MainWindow.set_language_action_checked(window, "de")
+
+    def test_accepts_missing_language_action_collections(self):
+        """
+        Missing action collections are treated as having no actions.
+
+        :return:
+        """
+
+        window = SimpleNamespace()
+
+        MainWindow.set_language_action_checked(window, "en")
+
+    def test_updates_all_actions_for_empty_locale_name(self):
+        """
+        An empty locale selection leaves every action unchecked but updates text.
+
+        :return:
+        """
+
+        french_action = Mock()
+        spanish_action = Mock()
+        window = SimpleNamespace(
+            language_actions={"fr": french_action, "es": spanish_action},
+            language_action_labels={"fr": "Français", "es": "Español"},
+        )
+
+        MainWindow.set_language_action_checked(window, "")
+
+        french_action.setChecked.assert_called_once_with(False)
+        spanish_action.setChecked.assert_called_once_with(False)
+        french_action.setText.assert_called_once_with("Français")
+        spanish_action.setText.assert_called_once_with("Español")
+
+
+class TestShowClampedMenu:
+    """
+    Test cases for displaying menus inside the main window.
+    """
+
+    def test_executes_menu_at_button_position_without_overflow(self):
+        """
+        A menu already inside the window keeps the button position.
+
+        :return:
+        """
+
+        position = Mock()
+        position.x.return_value = 250
+        button = Mock()
+        button.rect.return_value.bottomLeft.return_value = position
+        button.mapToGlobal.return_value = position
+
+        window_rect = Mock()
+        window_rect.left.return_value = 100
+        window_rect.right.return_value = 500
+        window = SimpleNamespace(frameGeometry=Mock(return_value=window_rect))
+
+        menu = Mock()
+        menu.sizeHint.return_value.width.return_value = 150
+
+        MainWindow._show_clamped_menu(window, menu, button)
+
+        button.mapToGlobal.assert_called_once_with(position)
+        position.setX.assert_called_once_with(250)
+        menu.exec.assert_called_once_with(position)
+
+    def test_clamps_menu_position_to_window_left_edge(self):
+        """
+        A menu extending left of the window is moved to the left boundary.
+
+        :return:
+        """
+
+        position = Mock()
+        position.x.return_value = 50
+        button = Mock()
+        button.rect.return_value.bottomLeft.return_value = position
+        button.mapToGlobal.return_value = position
+
+        window_rect = Mock()
+        window_rect.left.return_value = 100
+        window_rect.right.return_value = 500
+        window = SimpleNamespace(frameGeometry=Mock(return_value=window_rect))
+
+        menu = Mock()
+        menu.sizeHint.return_value.width.return_value = 150
+
+        MainWindow._show_clamped_menu(window, menu, button)
+
+        position.setX.assert_called_once_with(100)
+        menu.exec.assert_called_once_with(position)
+
+    def test_clamps_menu_position_to_window_right_edge(self):
+        """
+        A menu extending right of the window is moved inside the right boundary.
+
+        :return:
+        """
+
+        position = Mock()
+        position.x.return_value = 480
+        button = Mock()
+        button.rect.return_value.bottomLeft.return_value = position
+        button.mapToGlobal.return_value = position
+
+        window_rect = Mock()
+        window_rect.left.return_value = 100
+        window_rect.right.return_value = 500
+        window = SimpleNamespace(frameGeometry=Mock(return_value=window_rect))
+
+        menu = Mock()
+        menu.sizeHint.return_value.width.return_value = 150
+
+        MainWindow._show_clamped_menu(window, menu, button)
+
+        position.setX.assert_called_once_with(350)
+        menu.exec.assert_called_once_with(position)
+
+
+class TestSelectLanguage:
+    """
+    Test cases for switching the desktop application language.
+    """
+
+    def make_window(self):
+        """
+        Create a minimal window fixture for select_language tests.
+
+        :return:
+        """
+
+        window = SimpleNamespace(
+            settings_path=Path("/tmp/settings.ini"),
+            set_language_action_checked=Mock(),
+            setWindowTitle=Mock(),
+            verify_ssl=Mock(),
+            save_button=Mock(),
+            export_button=Mock(),
+            nextcloud_url_label=Mock(),
+            username_label=Mock(),
+            password_label=Mock(),
+            addressbook_label=Mock(),
+            status=Mock(),
+            settings_status=Mock(),
+            language_button=Mock(),
+            language_menu=Mock(),
+            help_button=Mock(),
+            help_menu=Mock(),
+            about_action=Mock(),
+        )
+
+        return window
+
+    def test_switches_locale_and_updates_all_translated_ui_text(self, monkeypatch):
+        """
+        Selecting a locale installs its translation, persists it, and updates UI text.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        window = self.make_window()
+        translation = Mock()
+        translation.gettext = lambda message: f"translated:{message}"
+        translation.ngettext = lambda singular, plural, count: singular
+        monkeypatch.setattr(
+            desktop_module,
+            "install_language",
+            Mock(return_value=translation),
+        )
+        monkeypatch.setattr(desktop_module, "save_saved_language", Mock())
+        monkeypatch.setattr(desktop_module, "_", lambda message: message)
+        monkeypatch.setattr(
+            desktop_module, "_n", lambda singular, plural, count: plural
+        )
+
+        MainWindow.select_language(window, "de-DE")
+
+        desktop_module.install_language.assert_called_once_with("de-DE")
+        desktop_module.save_saved_language.assert_called_once_with(
+            window.settings_path, "de-DE"
+        )
+        window.set_language_action_checked.assert_called_once_with("de-DE")
+        window.setWindowTitle.assert_called_once()
+        window.verify_ssl.setText.assert_called_once_with(
+            "translated:Verify SSL Certificate"
+        )
+        window.save_button.setText.assert_called_once_with("translated:Save settings")
+        window.export_button.setText.assert_called_once_with(
+            "translated:Create GEQUDIO XML"
+        )
+        window.nextcloud_url_label.setText.assert_called_once_with(
+            "translated:Nextcloud URL:"
+        )
+        window.status.setText.assert_called_once_with("translated:Ready")
+        window.settings_status.setText.assert_called_once_with(
+            f"translated:Settings: {window.settings_path}"
+        )
+        window.language_button.setText.assert_called_once_with("&translated:Language")
+        window.language_menu.setTitle.assert_called_once_with("&translated:Language")
+        window.help_button.setText.assert_called_once_with("&translated:Help")
+        window.help_menu.setTitle.assert_called_once_with("&translated:Help")
+        window.about_action.setText.assert_called_once_with("translated:About…")
+        assert desktop_module._ is translation.gettext
+        assert desktop_module._n is translation.ngettext
+
+    def test_updates_optional_language_controls_when_present(self, monkeypatch):
+        """
+        Present language button and menu controls receive translated text.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        window = self.make_window()
+        translation = Mock()
+        translation.gettext = lambda message: message
+        translation.ngettext = lambda singular, plural, count: plural
+        monkeypatch.setattr(
+            desktop_module, "install_language", Mock(return_value=translation)
+        )
+        monkeypatch.setattr(desktop_module, "save_saved_language", Mock())
+        monkeypatch.setattr(desktop_module, "_", lambda message: message)
+        monkeypatch.setattr(
+            desktop_module, "_n", lambda singular, plural, count: plural
+        )
+
+        MainWindow.select_language(window, "fr")
+
+        window.language_button.setText.assert_called_once_with("&Language")
+        window.language_menu.setTitle.assert_called_once_with("&Language")
+
+    def test_accepts_missing_optional_language_controls(self, monkeypatch):
+        """
+        Missing language button and menu controls do not prevent switching.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        window = self.make_window()
+        del window.language_button
+        del window.language_menu
+        translation = Mock()
+        translation.gettext = lambda message: message
+        translation.ngettext = lambda singular, plural, count: plural
+        monkeypatch.setattr(
+            desktop_module, "install_language", Mock(return_value=translation)
+        )
+        monkeypatch.setattr(desktop_module, "save_saved_language", Mock())
+        monkeypatch.setattr(desktop_module, "_", lambda message: message)
+        monkeypatch.setattr(
+            desktop_module, "_n", lambda singular, plural, count: plural
+        )
+
+        MainWindow.select_language(window, "uk_UA")
+
+        window.help_button.setText.assert_called_once_with("&Help")
+        window.help_menu.setTitle.assert_called_once_with("&Help")
+
+    def test_persists_empty_locale_selection(self, monkeypatch):
+        """
+        An empty locale is still passed to translation installation and persistence.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        window = self.make_window()
+        translation = Mock()
+        translation.gettext = lambda message: message
+        translation.ngettext = lambda singular, plural, count: plural
+        monkeypatch.setattr(
+            desktop_module, "install_language", Mock(return_value=translation)
+        )
+        monkeypatch.setattr(desktop_module, "save_saved_language", Mock())
+        monkeypatch.setattr(desktop_module, "_", lambda message: message)
+        monkeypatch.setattr(
+            desktop_module, "_n", lambda singular, plural, count: plural
+        )
+
+        MainWindow.select_language(window, "")
+
+        desktop_module.install_language.assert_called_once_with("")
+        desktop_module.save_saved_language.assert_called_once_with(
+            window.settings_path, ""
+        )
+        window.set_language_action_checked.assert_called_once_with("")

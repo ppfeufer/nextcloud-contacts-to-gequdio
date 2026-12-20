@@ -1,8 +1,7 @@
 .PHONY: desktop-deps
 desktop-deps: check-python-venv
 	@python -m pip install --upgrade pip
-	@python -m pip install "PySide6>=6.8,<7" "PyInstaller>=6,<7"
-	@python -m pip install "requests>=2.34.2"
+	@python -m pip install -e ".[development]"
 
 .PHONY: desktop-icon
 desktop-icon:
@@ -25,15 +24,31 @@ desktop-icon:
 		echo "An SVG-to-PNG converter is required: install rsvg-convert, ImageMagick, or GraphicsMagick."; \
 		exit 1; \
 	fi
-	@if command -v magick >/dev/null 2>&1; then \
-		magick -background none nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png \
-			-define icon:auto-resize=256,128,64,48,32,16 \
-			nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.ico; \
-	elif command -v convert >/dev/null 2>&1; then \
-		convert -background none nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png \
-			-define icon:auto-resize=256,128,64,48,32,16 \
-			nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.ico; \
+
+.PHONY: l10n-pot
+l10n-pot:
+	@python3 nextcloud_contacts_to_gequdio/desktop_app/scripts/l10n.py pot
+
+.PHONY: l10n-add
+l10n-add:
+	@if [ -z "$(lang)" ]; then echo "Usage: make l10n-add lang=de_DE"; exit 1; fi
+	@python3 nextcloud_contacts_to_gequdio/desktop_app/scripts/l10n.py add "$(lang)"
+
+.PHONY: l10n-update
+l10n-update: l10n-pot
+	@python3 nextcloud_contacts_to_gequdio/desktop_app/scripts/l10n.py update
+
+.PHONY: l10n-compile
+l10n-compile:
+	@if ! command -v msgfmt >/dev/null 2>&1; then \
+		echo "msgfmt is required to compile PO catalogs. Install gettext tools."; \
+		exit 1; \
 	fi
+	@while IFS= read -r -d '' po_file; do \
+		mo_file="$${po_file%.po}.mo"; \
+		echo "Compiling $$po_file -> $$mo_file"; \
+		msgfmt --check --output-file="$$mo_file" "$$po_file"; \
+	done < <(find nextcloud_contacts_to_gequdio/desktop_app/l10n -type f -name '*.po' -print0)
 
 .PHONY: desktop
 desktop: desktop-deps desktop-icon
@@ -47,10 +62,14 @@ desktop: desktop-deps desktop-icon
 			--specpath build/linux/pyinstaller \
 			--icon nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.ico \
 			--add-data "$$(pwd)/nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png$${separator}nextcloud_contacts_to_gequdio/desktop_app/resources" \
+			--add-data "$$(pwd)/nextcloud_contacts_to_gequdio/desktop_app/resources/flags$${separator}nextcloud_contacts_to_gequdio/desktop_app/resources/flags" \
 			--add-data "$$(pwd)/CHANGELOG.md$${separator}." \
+			--add-data "$$(pwd)/nextcloud_contacts_to_gequdio/desktop_app/l10n$${separator}nextcloud_contacts_to_gequdio/desktop_app/l10n" \
 			--hidden-import PySide6.QtCore \
 			--hidden-import PySide6.QtGui \
 			--hidden-import PySide6.QtWidgets \
+			--hidden-import babel \
+			--collect-all babel \
 			nextcloud_contacts_to_gequdio/desktop_app/desktop.py; \
 	else \
 		mkdir -p build/windows/pyinstaller build/windows/dist; \
@@ -62,7 +81,9 @@ desktop: desktop-deps desktop-icon
 			--specpath build/windows/pyinstaller \
 			--icon nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.ico \
 			--add-data "$$(pwd)/nextcloud_contacts_to_gequdio/desktop_app/resources/appicon.png$${separator}nextcloud_contacts_to_gequdio/desktop_app/resources" \
+			--add-data "$$(pwd)/nextcloud_contacts_to_gequdio/desktop_app/resources/flags$${separator}nextcloud_contacts_to_gequdio/desktop_app/resources/flags" \
 			--add-data "$$(pwd)/CHANGELOG.md$${separator}." \
+			--add-data "$$(pwd)/nextcloud_contacts_to_gequdio/desktop_app/l10n$${separator}nextcloud_contacts_to_gequdio/desktop_app/l10n" \
 			--hidden-import PySide6.QtCore \
 			--hidden-import PySide6.QtGui \
 			--hidden-import PySide6.QtWidgets \
@@ -146,4 +167,8 @@ help::
 	@echo "    desktop-windows             Build the Windows Qt6 executable"
 	@echo "    desktop-windows-wine        Build Windows Qt6 executable on Linux using Wine"
 	@echo "    desktop-linux               Build the Linux Qt6 AppImage"
+	@echo "    l10n-pot                    Generate the desktop gettext POT template"
+	@echo "    l10n-add lang=<locale>      Add a new language PO file"
+	@echo "    l10n-update                 Update all existing PO files from the POT template"
+	@echo "    l10n-compile                Compile all PO files to MO catalogs"
 	@echo ""

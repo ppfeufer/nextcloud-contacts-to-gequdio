@@ -1,0 +1,187 @@
+# Translation template for Nextcloud Contacts to GEQUDIO Desktop App.
+# Copyright (C) 2026 Peter Pfeufer
+# This file is distributed under the same license as the nextcloud-contacts-to-gequdio package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: nextcloud-contacts-to-gequdio 4.0.0-alpha.1\n"
+"Report-Msgid-Bugs-To: https://weblate.ppfeufer.de/projects/python-apps/nextcloud-contacts-to-gequdio/\n"
+"POT-Creation-Date: 2026-12-20 14:01+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-GitHub-Repository: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio\n"
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:53
+msgid "Qt desktop dependencies are not installed. Install development dependencies with: pip install 'nextcloud-contacts-to-gequdio[development]'"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:303
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:390
+msgid "All files (*.*)"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:303
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:390
+msgid "XML files (*.xml)"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:320
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:348
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:374
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:388
+msgid "Save GEQUDIO XML"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:350
+msgid "XML files"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:351
+msgid "All files"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:443
+msgid "About Nextcloud Contacts to GEQUDIO"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:456
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:563
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:775
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:931
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:933
+msgid "Nextcloud Contacts to GEQUDIO"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:457
+msgid "Version"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:486
+msgid "Convert your Nextcloud Contacts to an XML file that your GEQUDIO phone can read."
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:490
+msgid "Author"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:491
+msgid "License"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:492
+msgid "GitHub Repository"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:493
+msgid "Full Changelog"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:494
+msgid "Translation"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:495
+msgid "Buy Me a Coffee!"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:500
+msgid "Close"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:581
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:776
+msgid "Verify SSL Certificate"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:584
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:779
+msgid "Nextcloud URL"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:585
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:780
+msgid "Username"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:586
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:781
+msgid "Password"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:587
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:782
+msgid "Addressbook"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:596
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:777
+msgid "Save settings"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:597
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:778
+msgid "Create GEQUDIO XML"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:602
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:784
+msgid "Settings"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:608
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:783
+msgid "Ready"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:634
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:685
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:787
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:790
+msgid "Language"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:664
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:671
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:792
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:793
+msgid "Help"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:665
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:794
+msgid "About…"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:844
+msgid "Settings saved."
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:848
+msgid "Could not save settings"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:865
+msgid "XML export cancelled."
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:874
+msgid "Fetching contacts…"
+msgstr ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:892
+msgid "Created {count} contact in:\n{output}"
+msgid_plural "Created {count} contacts in:\n{output}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:912
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:914
+msgid "Export failed."
+msgstr ""

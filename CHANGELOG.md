@@ -43,6 +43,11 @@ Section Order:
 
 <!-- Your changes go here -->
 
+### Added
+
+- Translation support for the desktop application. The translations are managed via
+  Weblate and can be found [here](https://weblate.ppfeufer.de/projects/python-apps/nextcloud-contacts-to-gequdio/).
+
 ## [4.0.0-alpha.1] - 2026-12-19
 
 ### Added
