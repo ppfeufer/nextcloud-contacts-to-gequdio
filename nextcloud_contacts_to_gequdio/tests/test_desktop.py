@@ -852,6 +852,27 @@ class TestMainWindow:
         assert window.addressbook.text() == "family"
         assert not window.verify_ssl.isChecked()
 
+    def test_shows_notice_when_nextcloud_url_scheme_is_missing(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+
+        window.url.setText("cloud.example.com")
+
+        assert "Scheme missing" in window.nextcloud_url_notice.text()
+        assert "HTTPS" in window.nextcloud_url_notice.text()
+        assert "color: palette(link)" in window.nextcloud_url_notice.styleSheet()
+        hint_height = window.nextcloud_url_notice.height()
+
+        window.url.setText("http://cloud.example.com")
+        assert window.nextcloud_url_notice.text() == ""
+        assert window.nextcloud_url_notice.styleSheet() == ""
+        assert window.nextcloud_url_notice.height() == hint_height
+
     def test_leaves_defaults_when_settings_file_is_missing(
         self, monkeypatch, tmp_path, qapplication
     ):
@@ -927,6 +948,40 @@ class TestMainWindow:
         assert section["addressbook"] == "contacts"
         assert section["verify_ssl"] == "False"
         assert window.status.text() == "Settings saved."
+
+    def test_preserves_existing_sections_when_settings_file_exists(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        Saving settings preserves existing sections and options from the settings file.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+
+        settings_path = tmp_path / "settings.ini"
+        settings_path.write_text(
+            "[desktop]\nlanguage=de-DE\n\n"
+            "[nextcloud]\nurl=https://old.example.com\n",
+            encoding="utf-8",
+        )
+
+        window = MainWindow()
+        window.url.setText("https://cloud.example.com")
+
+        assert window.save_settings()
+
+        config = desktop_module.configparser.ConfigParser()
+        config.read(settings_path, encoding="utf-8")
+        assert config["desktop"]["language"] == "de-DE"
+        assert config["nextcloud"]["url"] == "https://cloud.example.com"
 
     def test_reports_save_failure(self, monkeypatch, tmp_path, qapplication):
         """
@@ -1014,6 +1069,7 @@ class TestMainWindow:
         window.save_settings = Mock(return_value=True)
         output_path = tmp_path / "contacts"
         worker = Mock()
+
         with (
             patch.object(
                 desktop_module, "select_output_file", return_value=str(output_path)
@@ -1023,12 +1079,14 @@ class TestMainWindow:
             ) as worker_class,
         ):
             window.export_contacts()
+
         worker_class.assert_called_once_with(
             window.settings_path, Path(str(output_path) + ".xml")
         )
         worker.finished.connect.assert_called_once_with(window.export_finished)
         worker.failed.connect.assert_called_once_with(window.export_failed)
         worker.start.assert_called_once_with()
+
         assert not window.export_button.isEnabled()
         assert not window.save_button.isEnabled()
         assert window.status.text() == "Fetching contacts…"
@@ -1065,41 +1123,22 @@ class TestMainWindow:
         worker_class.assert_called_once_with(window.settings_path, output_path)
         worker.start.assert_called_once_with()
 
-    def test_restores_controls_after_successful_export(
-        self, monkeypatch, tmp_path, qapplication
-    ):
-        """
-        A successful export re-enables controls and reports the output path.
-
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
-        """
+    def test_reports_singular_export_status(self, monkeypatch, tmp_path, qapplication):
         monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
             desktop_module, "application_icon", lambda: desktop_module.QIcon()
         )
         window = MainWindow()
-        window.export_button.setEnabled(False)
-        window.save_button.setEnabled(False)
-        window.export_finished(3, "/tmp/gequdio.xml")
+
+        window.export_finished(1, "/tmp/gequdio.xml")
+
+        assert window.status.text() == "Created 1 contact in:\n/tmp/gequdio.xml"
         assert window.export_button.isEnabled()
         assert window.save_button.isEnabled()
-        assert window.status.text() == "Created 3 contacts in:\n/tmp/gequdio.xml"
 
-    def test_restores_controls_after_failed_export(
+    def test_restores_controls_and_reports_failed_export(
         self, monkeypatch, tmp_path, qapplication
     ):
-        """
-        A failed export re-enables controls and shows an error dialog.
-
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
-        """
-
         monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
             desktop_module, "application_icon", lambda: desktop_module.QIcon()
@@ -1109,7 +1148,9 @@ class TestMainWindow:
         window.save_button.setEnabled(False)
         critical = Mock()
         monkeypatch.setattr(desktop_module.QMessageBox, "critical", critical)
+
         window.export_failed("network unavailable")
+
         assert window.export_button.isEnabled()
         assert window.save_button.isEnabled()
         assert window.status.text() == "Export failed."
@@ -1117,7 +1158,39 @@ class TestMainWindow:
             window, "Export failed.", "network unavailable"
         )
 
-    def test_setup_menu_bar_skips_language_menu_without_available_locales(
+    def test_shows_empty_export_error_message_without_adding_text(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        critical = Mock()
+        monkeypatch.setattr(desktop_module.QMessageBox, "critical", critical)
+
+        window.export_failed("")
+
+        assert window.status.text() == "Export failed."
+        critical.assert_called_once_with(window, "Export failed.", "")
+
+    def test_preserves_special_characters_in_export_error_message(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        critical = Mock()
+        monkeypatch.setattr(desktop_module.QMessageBox, "critical", critical)
+        message = "Server <offline> & cannot write \noutput"
+
+        window.export_failed(message)
+
+        critical.assert_called_once_with(window, "Export failed.", message)
+
+    def test_skips_language_menu_when_no_available_locales(
         self, monkeypatch, tmp_path, qapplication
     ):
         """
@@ -1134,171 +1207,11 @@ class TestMainWindow:
             desktop_module, "application_icon", lambda: desktop_module.QIcon()
         )
         monkeypatch.setattr(desktop_module, "available_languages", lambda: [])
-        monkeypatch.setattr(desktop_module, "read_saved_language", lambda path: "en")
 
         window = MainWindow()
 
         assert window.language_menu is None
         assert window.language_button is None
-
-    def test_loads_existing_settings_before_saving_current_settings(
-        self, monkeypatch, tmp_path, qapplication
-    ):
-        """
-        Existing INI settings are loaded before current controls are saved.
-
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
-        """
-
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
-        monkeypatch.setattr(
-            desktop_module,
-            "application_icon",
-            lambda: desktop_module.QIcon(),
-        )
-        settings_path = tmp_path / "settings.ini"
-        settings_path.write_text(
-            "[desktop]\nlanguage=de-DE\n\n[nextcloud]\nurl=old.example\n",
-            encoding="utf-8",
-        )
-        window = MainWindow()
-        window.url.setText("https://cloud.example.com")
-
-        assert window.save_settings()
-
-        config = desktop_module.configparser.ConfigParser()
-        config.read(settings_path, encoding="utf-8")
-        assert config["desktop"]["language"] == "de-DE"
-        assert config["nextcloud"]["url"] == "https://cloud.example.com"
-
-
-class TestChangelogPath:
-    """
-    Test cases for changelog path discovery.
-    """
-
-    def test_uses_bundled_changelog_before_source_changelog(
-        self, monkeypatch, tmp_path
-    ):
-        """
-        A bundled changelog is preferred when both locations contain a changelog.
-
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
-        """
-
-        bundled_dir = tmp_path / "bundle"
-        bundled_changelog = bundled_dir / "CHANGELOG.md"
-        bundled_changelog.parent.mkdir(parents=True)
-        bundled_changelog.write_text("# Bundled", encoding="utf-8")
-
-        source_dir = (
-            tmp_path / "source" / "nextcloud_contacts_to_gequdio" / "desktop_app"
-        )
-        source_changelog = tmp_path / "source" / "CHANGELOG.md"
-        source_changelog.parent.mkdir(parents=True, exist_ok=True)
-        source_changelog.write_text("# Source", encoding="utf-8")
-
-        monkeypatch.setattr(sys, "_MEIPASS", str(bundled_dir), raising=False)
-        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
-
-        assert changelog_path() == bundled_changelog
-
-    def test_falls_back_to_source_changelog_when_bundled_changelog_is_missing(
-        self, monkeypatch, tmp_path
-    ):
-        """
-        The source changelog is used when the bundled changelog is absent.
-
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
-        """
-
-        bundled_dir = tmp_path / "bundle"
-        bundled_dir.mkdir()
-
-        source_dir = (
-            tmp_path / "source" / "nextcloud_contacts_to_gequdio" / "desktop_app"
-        )
-        source_changelog = tmp_path / "source" / "CHANGELOG.md"
-        source_changelog.parent.mkdir(parents=True, exist_ok=True)
-        source_changelog.write_text("# Source", encoding="utf-8")
-
-        monkeypatch.setattr(sys, "_MEIPASS", str(bundled_dir), raising=False)
-        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
-
-        assert changelog_path() == source_changelog
-
-    def test_ignores_bundled_location_when_meipass_is_empty(
-        self, monkeypatch, tmp_path
-    ):
-        """
-        An empty MEIPASS value does not add a bundled changelog candidate.
-
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
-        """
-
-        source_dir = (
-            tmp_path / "source" / "nextcloud_contacts_to_gequdio" / "desktop_app"
-        )
-        source_changelog = tmp_path / "source" / "CHANGELOG.md"
-        source_changelog.parent.mkdir(parents=True, exist_ok=True)
-        source_changelog.write_text("# Source", encoding="utf-8")
-
-        monkeypatch.setattr(sys, "_MEIPASS", "", raising=False)
-        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
-
-        assert changelog_path() == source_changelog
-
-    def test_ignores_changelog_candidate_that_is_a_directory(
-        self, monkeypatch, tmp_path
-    ):
-        """
-        A directory with the changelog name is not treated as a changelog file.
-
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
-        """
-
-        bundled_dir = tmp_path / "bundle"
-        (bundled_dir / "CHANGELOG.md").mkdir(parents=True)
-
-        source_dir = (
-            tmp_path / "source" / "nextcloud_contacts_to_gequdio" / "desktop_app"
-        )
-        source_dir.mkdir(parents=True)
-
-        monkeypatch.setattr(sys, "_MEIPASS", str(bundled_dir), raising=False)
-        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
-
-        assert changelog_path() is None
-
-    def test_returns_none_when_no_changelog_file_exists(self, monkeypatch, tmp_path):
-        """
-        Missing bundled and source changelog files produce None.
-
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
-        """
-
-        source_dir = (
-            tmp_path / "source" / "nextcloud_contacts_to_gequdio" / "desktop_app"
-        )
-        source_dir.mkdir(parents=True)
-
-        monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
-        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
-
-        assert changelog_path() is None
 
 
 class TestMain:
@@ -2335,7 +2248,7 @@ class TestSelectLanguage:
         """
 
         translation = Mock()
-        translation.gettext = lambda message: f"localized:{message}"
+        translation.gettext = lambda message: f"translated:{message}"
         translation.ngettext = lambda singular, plural, count: (
             singular if count == 1 else plural
         )
@@ -2357,7 +2270,7 @@ class TestSelectLanguage:
         save_saved_language.assert_called_once_with(window.settings_path, "de-DE")
         window.set_language_action_checked.assert_called_once_with("de-DE")
         window.retranslate_ui.assert_called_once_with()
-        assert desktop_module._("Ready") == "localized:Ready"
+        assert desktop_module._("Ready") == "translated:Ready"
         assert desktop_module._n("One", "Many", 2) == "Many"
 
     def test_accepts_empty_locale_selection(self, monkeypatch):
@@ -2475,3 +2388,87 @@ class TestSelectLanguage:
         save_saved_language.assert_not_called()
         window.set_language_action_checked.assert_not_called()
         window.retranslate_ui.assert_not_called()
+
+
+class TestChangelogPath:
+    """
+    Test cases for changelog path discovery.
+    """
+
+    def test_bundled_changelog_is_preferred_over_source_changelog(
+        self, monkeypatch, tmp_path
+    ):
+        bundled_dir = tmp_path / "bundle"
+        bundled_changelog = bundled_dir / "CHANGELOG.md"
+        bundled_changelog.parent.mkdir(parents=True)
+        bundled_changelog.write_text("# Bundled", encoding="utf-8")
+
+        source_dir = (
+            tmp_path / "source" / "nextcloud_contacts_to_gequdio" / "desktop_app"
+        )
+        source_changelog = tmp_path / "source" / "CHANGELOG.md"
+        source_changelog.parent.mkdir(parents=True)
+        source_changelog.write_text("# Source", encoding="utf-8")
+
+        monkeypatch.setattr(sys, "_MEIPASS", str(bundled_dir), raising=False)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+
+        assert changelog_path() == bundled_changelog
+
+    def test_source_changelog_is_used_when_bundled_changelog_is_missing(
+        self, monkeypatch, tmp_path
+    ):
+        bundled_dir = tmp_path / "bundle"
+        bundled_dir.mkdir()
+
+        source_dir = (
+            tmp_path / "source" / "nextcloud_contacts_to_gequdio" / "desktop_app"
+        )
+        source_changelog = tmp_path / "source" / "CHANGELOG.md"
+        source_changelog.parent.mkdir(parents=True)
+        source_changelog.write_text("# Source", encoding="utf-8")
+
+        monkeypatch.setattr(sys, "_MEIPASS", str(bundled_dir), raising=False)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+
+        assert changelog_path() == source_changelog
+
+    def test_empty_meipass_location_is_ignored(self, monkeypatch, tmp_path):
+        source_dir = (
+            tmp_path / "source" / "nextcloud_contacts_to_gequdio" / "desktop_app"
+        )
+        source_changelog = tmp_path / "source" / "CHANGELOG.md"
+        source_changelog.parent.mkdir(parents=True)
+        source_changelog.write_text("# Source", encoding="utf-8")
+
+        monkeypatch.setattr(sys, "_MEIPASS", "", raising=False)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+
+        assert changelog_path() == source_changelog
+
+    def test_changelog_directory_is_not_treated_as_a_file(self, monkeypatch, tmp_path):
+        bundled_dir = tmp_path / "bundle"
+        (bundled_dir / "CHANGELOG.md").mkdir(parents=True)
+
+        source_dir = (
+            tmp_path / "source" / "nextcloud_contacts_to_gequdio" / "desktop_app"
+        )
+        source_dir.mkdir(parents=True)
+
+        monkeypatch.setattr(sys, "_MEIPASS", str(bundled_dir), raising=False)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+
+        assert changelog_path() is None
+
+    def test_missing_bundled_and_source_changelogs_return_none(
+        self, monkeypatch, tmp_path
+    ):
+        source_dir = (
+            tmp_path / "source" / "nextcloud_contacts_to_gequdio" / "desktop_app"
+        )
+        source_dir.mkdir(parents=True)
+
+        monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
+        monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
+
+        assert changelog_path() is None

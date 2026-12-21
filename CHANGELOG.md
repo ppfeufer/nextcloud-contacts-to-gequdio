@@ -43,6 +43,14 @@ Section Order:
 
 <!-- Your changes go here -->
 
+### Fixed
+
+- `ValueError` when no scheme is provided in the Nextcloud URL (e.g., `https://` or
+  `http://`), which caused the URL to be invalid and resulted in a `ValueError` when
+  trying to parse it. Now, if the scheme is missing, `https://` will be automatically
+  prepended and the URL will be validated correctly. The Desktop application will also
+  display a message to inform the user about the correction.
+
 ### Changed
 
 - App window title cleaned up

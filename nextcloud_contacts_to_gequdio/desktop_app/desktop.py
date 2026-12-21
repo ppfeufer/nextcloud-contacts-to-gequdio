@@ -8,10 +8,12 @@ import ctypes
 import ctypes.wintypes
 import html
 import os
+import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 # Nextcloud Contacts to GEQUDIO
 from nextcloud_contacts_to_gequdio.desktop_app.i18n import (
@@ -66,6 +68,10 @@ from nextcloud_contacts_to_gequdio.desktop_app.changelog import (  # noqa: E402
 from nextcloud_contacts_to_gequdio.nextcloud_to_gequdio import (  # noqa: E402
     NextcloudWebDAVClient,
 )
+
+if TYPE_CHECKING:  # pragma: no cover
+    # Third Party
+    from PySide6.QtGui import QAction
 
 
 def desktop_config_dir() -> Path:
@@ -569,9 +575,29 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         self.settings_path = self.config_dir / "settings.ini"
         self.worker = None
 
+        content = self._setup_content()
+        self.setCentralWidget(content)
+
+        self._setup_menu_bar()
+        self.retranslate_ui()
+
+        self.save_button.clicked.connect(self.save_settings)
+        self.export_button.clicked.connect(self.export_contacts)
+        self.url.textChanged.connect(self._update_nextcloud_url_notice)
+        self.load_settings()
+
+    def _setup_content(self) -> QWidget:
+        """
+        Set up the main content layout of the application.
+
+        :return: The central widget containing the main content layout.
+        """
+
+        spacer_height = 12
         central = QWidget()
         layout = QVBoxLayout(central)
         form = QFormLayout()
+        form.setVerticalSpacing(spacer_height)
 
         self.url = QLineEdit()
         self.user = QLineEdit()
@@ -582,17 +608,25 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         self.verify_ssl.setChecked(True)
 
         self.nextcloud_url_label = QLabel(_("Nextcloud URL") + ":")
+        self.nextcloud_url_notice = QLabel()
+        self.nextcloud_url_notice.setWordWrap(True)
+        self.nextcloud_url_notice.setFixedHeight(
+            self.nextcloud_url_notice.fontMetrics().height()
+        )
+        self.url_scheme_notice = self.nextcloud_url_notice
         self.username_label = QLabel(_("Username") + ":")
         self.password_label = QLabel(_("Password") + ":")
         self.addressbook_label = QLabel(_("Addressbook") + ":")
 
         form.addRow(self.nextcloud_url_label, self.url)
+        form.addRow("", self.nextcloud_url_notice)
         form.addRow(self.username_label, self.user)
         form.addRow(self.password_label, self.password)
         form.addRow(self.addressbook_label, self.addressbook)
         form.addRow("", self.verify_ssl)
 
         layout.addLayout(form)
+        layout.addSpacing(spacer_height)
 
         buttons = QHBoxLayout()
 
@@ -603,6 +637,7 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         buttons.addWidget(self.export_button)
 
         layout.addLayout(buttons)
+        layout.addSpacing(spacer_height)
 
         self.settings_status = QLabel(_("Settings") + f": {self.settings_path}")
         self.settings_status.setTextInteractionFlags(
@@ -618,14 +653,31 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
 
         layout.addWidget(self.status)
 
-        self.setCentralWidget(central)
+        return central
 
-        self._setup_menu_bar()
-        self.retranslate_ui()
+    def _update_nextcloud_url_notice(self, url: str | None = None) -> None:
+        """
+        Update the notice label for the Nextcloud URL field based on the presence of a scheme.
 
-        self.save_button.clicked.connect(self.save_settings)
-        self.export_button.clicked.connect(self.export_contacts)
-        self.load_settings()
+        :param url: The URL to check for a scheme.
+        :return: None
+        """
+
+        raw_url = self.url.text().strip() if url is None else url.strip()
+        has_scheme = re.match(
+            r"^[A-Za-z][A-Za-z0-9+.-]*://",
+            raw_url,
+            flags=re.IGNORECASE,
+        )
+        missing_scheme = bool(raw_url) and has_scheme is None
+        self.nextcloud_url_notice.setText(
+            _("Scheme missing (http or https). HTTPS will be assumed.")
+            if missing_scheme
+            else ""
+        )
+        self.nextcloud_url_notice.setStyleSheet(
+            "color: palette(link);" if missing_scheme else ""
+        )
 
     def _setup_menu_bar(self) -> None:
         """
@@ -707,7 +759,9 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         self.help_button = help_button
         self.set_language_action_checked(read_saved_language(self.settings_path))
 
-    def _create_language_action(self, menu: QMenu, locale_name: str, label: str):
+    def _create_language_action(
+        self, menu: QMenu, locale_name: str, label: str
+    ) -> "QAction":
         """
         Create a native checkable language menu action.
 
@@ -798,8 +852,8 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         """
 
         app_name = _("Nextcloud Contacts to GEQUDIO")
-        self.setWindowTitle(app_name)
 
+        self.setWindowTitle(app_name)
         self.verify_ssl.setText(_("Verify SSL Certificate"))
         self.save_button.setText(_("Save settings"))
         self.export_button.setText(_("Create GEQUDIO XML"))
@@ -809,6 +863,9 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         self.addressbook_label.setText(_("Addressbook") + ":")
         self.status.setText(_("Ready"))
         self.settings_status.setText(_("Settings") + f": {self.settings_path}")
+
+        if hasattr(self, "_update_nextcloud_url_notice"):
+            self._update_nextcloud_url_notice()
 
         if getattr(self, "language_button", None) is not None:
             self.language_button.setText("&" + _("Language"))

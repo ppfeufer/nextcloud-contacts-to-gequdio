@@ -221,6 +221,39 @@ class TestNextcloudWebDAVClientHelperGetUserAgent:
 
 
 class TestNextcloudWebDAVClientInit:
+    """
+    Test cases for the NextcloudWebDAVClient initialization.
+    """
+
+    def test_nextcloud_client_assumes_https_without_changing_settings(
+        self, tmp_path, monkeypatch
+    ):
+        """
+        Test that NextcloudWebDAVClient assumes HTTPS without changing settings.
+
+        :param tmp_path:
+        :param monkeypatch:
+        :return:
+        """
+        settings_file = tmp_path / "settings.ini"
+        settings_file.write_text(
+            "[nextcloud]\n"
+            "url=example.com\n"
+            "user=test_user\n"
+            "password=test_pass\n"
+            "addressbook=contacts\n"
+            "verify_ssl=True"
+        )
+
+        monkeypatch.setattr(sys, "path", [str(tmp_path / "venv" / "bin")])
+        client = NextcloudWebDAVClient(settings_path=settings_file)
+
+        assert client.base_url == (
+            "https://example.com/remote.php/dav/addressbooks/users/"
+            "test_user/contacts/"
+        )
+        assert "url=example.com" in settings_file.read_text(encoding="utf-8")
+
     def test_nextcloud_client_initializes_from_settings_file(
         self, tmp_path, monkeypatch
     ):
@@ -504,7 +537,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         assert name == "John Doe"
         assert numbers == [("123456789", ["home"])]
 
-    def test_parse_vcard_ignores_unrelated_parameters_and_extracts_type(self):
+    def test_ignores_unrelated_parameters_and_extracts_type(self):
         """
         Test that _parse_vcard ignores unrelated parameters and extracts type.
 
@@ -518,7 +551,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         assert name == "John Doe"
         assert numbers == [("987654321", ["work"])]
 
-    def test_parse_vcard_handles_invalid_type_format_preserving_raw_value(self):
+    def test_handles_invalid_type_format_preserving_raw_value(self):
         """
         Test that _parse_vcard handles invalid TYPE format preserving raw value.
 
@@ -1426,3 +1459,89 @@ class TestMain:
         mock_client_class.return_value.create_gequdio_contact_xml.assert_called_once_with(
             [], write_path="/custom/gequdio.xml"
         )
+
+
+class TestEnsureHttpsScheme:
+    """
+    Test cases for NextcloudWebDAVClient.ensure_https_scheme.
+    """
+
+    @pytest.mark.parametrize("url", [None, ""])
+    def test_returns_empty_when_url_is_falsey(self, url):
+        """
+        Test that ensure_https_scheme returns an empty string when the URL is None or empty.
+
+        :param url:
+        :return:
+        """
+
+        assert NextcloudWebDAVClient.ensure_https_scheme(url) == ""
+
+    @pytest.mark.parametrize(
+        ("url", "expected"),
+        [
+            ("example.com", "https://example.com"),
+            ("example.com/cloud", "https://example.com/cloud"),
+            ("  example.com  ", "https://example.com"),
+        ],
+    )
+    def test_assumes_https_for_urls_without_a_scheme(self, url, expected):
+        """
+        Test that ensure_https_scheme assumes https for URLs without a scheme.
+
+        :param url:
+        :param expected:
+        :return:
+        """
+
+        assert NextcloudWebDAVClient.ensure_https_scheme(url) == expected
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "http://example.com",
+            "https://example.com",
+            "HTTPS://example.com",
+            "ftp://example.com",
+        ],
+    )
+    def test_preserves_urls_with_existing_schemes(self, url):
+        """
+        Test that ensure_https_scheme preserves URLs with existing schemes.
+
+        :param url:
+        :return:
+        """
+
+        assert NextcloudWebDAVClient.ensure_https_scheme(url) == url
+
+    def test_trims_whitespace_from_an_existing_scheme(self):
+        """
+        Test that ensure_https_scheme trims whitespace from an existing scheme.
+
+        :return:
+        """
+
+        assert (
+            NextcloudWebDAVClient.ensure_https_scheme("  https://example.com  ")
+            == "https://example.com"
+        )
+
+    @pytest.mark.parametrize(
+        ("url", "expected"),
+        [
+            ("//example.com", "https:////example.com"),
+            ("://example.com", "https://://example.com"),
+            ("1http://example.com", "https://1http://example.com"),
+        ],
+    )
+    def test_prefixes_malformed_or_scheme_less_urls_with_https(self, url, expected):
+        """
+        Test that ensure_https_scheme prefixes malformed or scheme-less URLs with https.
+
+        :param url:
+        :param expected:
+        :return:
+        """
+
+        assert NextcloudWebDAVClient.ensure_https_scheme(url) == expected
