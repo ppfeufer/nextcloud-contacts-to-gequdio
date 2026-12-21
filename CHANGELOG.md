@@ -43,6 +43,12 @@ Section Order:
 
 <!-- Your changes go here -->
 
+### Added
+
+- CLI options for the `nextcloud-contacts-to-gequdio` script to specify the settings
+  file path and output file path. This allows users to customize the locations of these
+  files when running the script.
+
 ### Fixed
 
 - Prevent resizing of the desktop application window to avoid layout issues and

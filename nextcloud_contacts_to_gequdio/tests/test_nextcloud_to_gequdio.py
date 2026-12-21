@@ -1340,6 +1340,97 @@ class TestNextcloudWebDAVClientHelperUnfoldLines:
 class TestMain:
     """Test cases for the main function."""
 
+    def test_help_lists_cli_options(self, monkeypatch, capsys):
+        """
+        The help output documents the settings and output CLI options.
+
+        :param monkeypatch:
+        :param capsys:
+        :return:
+        """
+
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            ["nextcloud-contacts-to-gequdio", "--help"],
+        )
+
+        with pytest.raises(SystemExit) as exc_info:
+            main()
+
+        assert exc_info.value.code == 0
+        help_output = capsys.readouterr().out
+        assert "--help" in help_output
+        assert "-s" in help_output
+        assert "--settings-path" in help_output
+        assert "SETTINGS_PATH" in help_output
+        assert "Path to the settings INI file." in help_output
+        assert "-o" in help_output
+        assert "--output-path" in help_output
+        assert "OUTPUT_PATH" in help_output
+        assert "Path for the generated GEQUDIO XML file." in help_output
+
+    @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.NextcloudWebDAVClient")
+    def test_accepts_settings_and_output_cli_paths(
+        self, mock_client_class, monkeypatch
+    ):
+        """
+        CLI paths are passed to the Nextcloud WebDAV client.
+
+        :param mock_client_class:
+        :param monkeypatch:
+        :return:
+        """
+
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            [
+                "nextcloud-contacts-to-gequdio",
+                "--settings-path",
+                "/tmp/custom.ini",
+                "--output-path",
+                "/tmp/custom.xml",
+            ],
+        )
+        mock_client_class.return_value.download_all_contacts.return_value = []
+        mock_client_class.return_value.output_path = Path("/tmp/custom.xml")
+
+        main()
+
+        mock_client_class.assert_called_once_with(
+            settings_path="/tmp/custom.ini",
+            output_path="/tmp/custom.xml",
+        )
+
+    @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.NextcloudWebDAVClient")
+    def test_omits_unprovided_cli_path(self, mock_client_class, monkeypatch):
+        """
+        A missing CLI path remains None and is omitted from client arguments.
+
+        :param mock_client_class:
+        :param monkeypatch:
+        :return:
+        """
+
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            [
+                "nextcloud-contacts-to-gequdio",
+                "--settings-path",
+                "/tmp/custom.ini",
+            ],
+        )
+        mock_client_class.return_value.download_all_contacts.return_value = []
+        mock_client_class.return_value.output_path = Path("/tmp/gequdio.xml")
+
+        main()
+
+        mock_client_class.assert_called_once_with(
+            settings_path="/tmp/custom.ini",
+        )
+
     @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.NextcloudWebDAVClient")
     @patch(
         "nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.sys.path",

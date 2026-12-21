@@ -9,6 +9,7 @@ Requirements:
 """
 
 # Standard Library
+import argparse
 import configparser
 import os
 import re
@@ -434,7 +435,33 @@ def main() -> None:
     :rtype: None
     """
 
-    client = NextcloudWebDAVClient()
+    parser = argparse.ArgumentParser(
+        prog="nextcloud-contacts-to-gequdio",
+        description="Convert Nextcloud contacts to GEQUDIO XML.",
+    )
+    parser.add_argument(
+        "-s",
+        "--settings-path",
+        default=None,
+        help="Path to the settings INI file.",
+    )
+    parser.add_argument(
+        "-o",
+        "--output-path",
+        default=None,
+        help="Path for the generated GEQUDIO XML file.",
+    )
+    args, _unknown = parser.parse_known_args()
+
+    client_args = {}
+
+    if args.settings_path is not None:
+        client_args["settings_path"] = args.settings_path
+
+    if args.output_path is not None:
+        client_args["output_path"] = args.output_path
+
+    client = NextcloudWebDAVClient(**client_args)
     contacts = client.download_all_contacts()
 
     print(f"Fetched {len(contacts)} contacts from Nextcloud.\n")

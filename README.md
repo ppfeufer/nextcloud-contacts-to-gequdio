@@ -20,6 +20,7 @@ ______________________________________________________________________
 
 - [Requirements](#requirements)
 - [Installation and Usage](#installation-and-usage)
+  - [CLI Options](#cli-options)
 - [Importing Contacts to Your Gequdio Phone](#importing-contacts-to-your-gequdio-phone)
 - [Update](#update)
 - [Changelog](#changelog)
@@ -50,19 +51,33 @@ ______________________________________________________________________
 
 - Ensure you meet the Python version requirement (see above). You can check your Python
   version with:
+
   ```bash
   python3 --version
   ```
+
+- Create a directory for the project and navigate into it:
+
+  ```bash
+  mkdir NextcloudToGequdio
+  cd NextcloudToGequdio
+  ```
+
 - Create a virtual environment and activate it:
+
   ```bash
   python3 -m venv venv
   source venv/bin/activate
   ```
+
 - Install the package using pip:
+
   ```bash
   pip install nextcloud-contacts-to-gequdio==3.3.0
   ```
+
 - Copy the settings file and modify it with your details:
+
   ```bash
   # With wget
   wget -O settings.ini https://raw.githubusercontent.com/ppfeufer/nextcloud-contacts-to-gequdio/refs/heads/master/nextcloud_contacts_to_gequdio/settings.ini.example
@@ -70,30 +85,40 @@ ______________________________________________________________________
   # With curl
   curl -o settings.ini https://raw.githubusercontent.com/ppfeufer/nextcloud-contacts-to-gequdio/refs/heads/master/nextcloud_contacts_to_gequdio/settings.ini.example
   ```
+
   You should now have the following structure:
+
   ```
   .
   ├── venv
   └── settings.ini
   ```
+
 - Edit the `settings.ini` file and fill in the required information:
+
   - `url`: The URL of your Nextcloud instance.
   - `username`: Your Nextcloud username.
   - `password`: Your Nextcloud password.
   - `addressbook`: The name of the address book to export contacts from. (Default is
     "contacts")
+
 - Run the script:
+
   ```bash
-  /path/to/your/venv/bin/nextcloud-contacts-to-gequdio
+  /path/to/NextcloudToGequdio/venv/bin/nextcloud-contacts-to-gequdio
   ```
+
 - Create a cron job to run the script periodically if desired.
+
   ```bash
   crontab -e
   ```
+
   Add the following line to run the script every day at midnight (Change the cron
   schedule as desired):
+
   ```cron
-  0 0 * * * /path/to/your/venv/bin/nextcloud-contacts-to-gequdio
+  0 0 * * * /path/to/NextcloudToGequdio/venv/bin/nextcloud-contacts-to-gequdio
   ```
 
 The cron job will execute the script at the specified intervals, creating or
@@ -102,6 +127,20 @@ folder and settings file) file with the latest contacts from Nextcloud. It is up
 you to ensure that your GEQUDIO phone fetches the updated `gequdio.xml` file as
 needed. This may involve hosting the file on a web server or using another method to
 make it accessible to your phone.
+
+### CLI Options<a name="cli-options"></a>
+
+| Option                                              | Description                                                                                                                         |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `-h`, `--help`                                      | Show the available command-line options and their descriptions.                                                                     |
+| `-s SETTINGS_PATH`, `--settings-path SETTINGS_PATH` | Path to the settings INI file. Defaults to `None` if not provided, using `settings.ini` in `/path/to/NextcloudToGequdio/`.          |
+| `-o OUTPUT_PATH`, `--output-path OUTPUT_PATH`       | Path for the generated GEQUDIO XML file. Defaults to `None` if not provided, using `gequdio.xml` in `/path/to/NextcloudToGequdio/`. |
+
+Example:
+
+```bash
+/path/to/NextcloudToGequdio/venv/bin/nextcloud-contacts-to-gequdio --settings-path /path/to/settings.ini --output-path /path/to/gequdio.xml
+```
 
 <!--
 ## Desktop Application<a name="desktop-application"></a>
