@@ -12,6 +12,7 @@ from unittest.mock import Mock, patch
 
 # Third Party
 import pytest
+from PySide6.QtCore import QEvent
 
 # Nextcloud Contacts to GEQUDIO
 from nextcloud_contacts_to_gequdio.desktop_app import desktop as desktop_module
@@ -1213,11 +1214,294 @@ class TestMainWindow:
         assert window.language_menu is None
         assert window.language_button is None
 
+    def test_fullscreen_request_returns_window_to_normal_state(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        A request for fullscreen leaves the fixed-size window in normal state.
 
-class TestMain:
-    """
-    Test cases for the desktop application entry point.
-    """
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        window.show()
+        window.showFullScreen()
+
+        assert not window.isFullScreen()
+        assert not window.isMaximized()
+
+    def test_fullscreen_request_keeps_already_normal_window_normal(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        Repeated fullscreen requests leave an already normal window unchanged.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        window.show()
+
+        window.showFullScreen()
+        window.showFullScreen()
+
+        assert not window.isFullScreen()
+        assert not window.isMaximized()
+
+    def test_maximized_request_returns_window_to_normal_state(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        A maximized-window request leaves the fixed-size window in normal state.
+
+        :param monkeypatch:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        window.show()
+
+        window.showMaximized()
+
+        assert not window.isFullScreen()
+        assert not window.isMaximized()
+
+    def test_repeated_maximized_requests_keep_window_normal(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        Repeated maximized-window requests leave an already normal window unchanged.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        window.show()
+
+        window.showMaximized()
+        window.showMaximized()
+
+        assert not window.isFullScreen()
+        assert not window.isMaximized()
+
+    def test_minimized_window_restores_to_normal_for_maximized_request(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        A maximized-window request restores a minimized window to normal state.
+
+        :param monkeypatch:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        window.show()
+        window.showMinimized()
+
+        window.showMaximized()
+
+        assert not window.isMinimized()
+        assert not window.isFullScreen()
+        assert not window.isMaximized()
+
+    def test_window_state_request_ignores_fullscreen(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        A fullscreen state request does not change the fixed-size window.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        window.show()
+
+        window.setWindowState(desktop_module.Qt.WindowState.WindowFullScreen)
+
+        assert not window.isFullScreen()
+        assert not window.isMaximized()
+
+    def test_window_state_request_ignores_maximized(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        A maximized state request does not change the fixed-size window.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        window.show()
+
+        window.setWindowState(desktop_module.Qt.WindowState.WindowMaximized)
+
+        assert not window.isFullScreen()
+        assert not window.isMaximized()
+
+    def test_window_state_request_ignores_combined_fullscreen_and_maximized(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        Combined fullscreen and maximized state requests remain in normal state.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        window.show()
+
+        combined_state = (
+            desktop_module.Qt.WindowState.WindowFullScreen
+            | desktop_module.Qt.WindowState.WindowMaximized
+        )
+        window.setWindowState(combined_state)
+
+        assert not window.isFullScreen()
+        assert not window.isMaximized()
+
+    def test_window_state_request_applies_normal_state(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        A normal state request restores the fixed-size window to normal state.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        window.show()
+        window.showMinimized()
+
+        window.setWindowState(desktop_module.Qt.WindowState.WindowNoState)
+
+        assert not window.isMinimized()
+        assert not window.isFullScreen()
+        assert not window.isMaximized()
+
+    def test_window_state_request_applies_minimized_state(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        A minimized state request is allowed for an otherwise fixed-size window.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        window.show()
+
+        window.setWindowState(desktop_module.Qt.WindowState.WindowMinimized)
+
+        assert window.isMinimized()
+        assert not window.isFullScreen()
+        assert not window.isMaximized()
+
+    def test_double_click_event_is_ignored(self, monkeypatch, tmp_path, qapplication):
+        """
+        A title-bar double-click event is ignored by the fixed-size window.
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        event = Mock()
+        window.mouseDoubleClickEvent(event)
+        event.ignore.assert_called_once_with()
+        event.accept.assert_not_called()
+
+    def test_repeated_double_click_events_are_ignored(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        Every title-bar double-click event is ignored without being accepted.
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        first_event = Mock()
+        second_event = Mock()
+        window.mouseDoubleClickEvent(first_event)
+        window.mouseDoubleClickEvent(second_event)
+        first_event.ignore.assert_called_once_with()
+        first_event.accept.assert_not_called()
+        second_event.ignore.assert_called_once_with()
+        second_event.accept.assert_not_called()
 
     def test_starts_application_with_configured_window(self, monkeypatch):
         """
@@ -1313,6 +1597,143 @@ class TestMain:
 
         app.exec.assert_not_called()
         desktop_module.sys.exit.assert_not_called()
+
+    def test_window_state_change_restores_fullscreen_window_geometry(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        A fullscreen window-state change restores normal state and fixed geometry.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        fixed_geometry = window.frameGeometry()
+        window._fixed_geometry = fixed_geometry
+        set_geometry = Mock()
+        monkeypatch.setattr(window, "setGeometry", set_geometry)
+        monkeypatch.setattr(window, "isFullScreen", lambda: True)
+        monkeypatch.setattr(window, "isMaximized", lambda: False)
+
+        window.changeEvent(QEvent(QEvent.Type.WindowStateChange))
+
+        set_geometry.assert_called_once_with(fixed_geometry)
+
+    def test_window_state_change_restores_maximized_window_geometry(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        A maximized window-state change restores normal state and fixed geometry.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        fixed_geometry = window.frameGeometry()
+        window._fixed_geometry = fixed_geometry
+        set_geometry = Mock()
+        monkeypatch.setattr(window, "setGeometry", set_geometry)
+        monkeypatch.setattr(window, "isFullScreen", lambda: False)
+        monkeypatch.setattr(window, "isMaximized", lambda: True)
+
+        window.changeEvent(QEvent(QEvent.Type.WindowStateChange))
+
+        set_geometry.assert_called_once_with(fixed_geometry)
+
+    def test_non_window_state_event_does_not_restore_geometry(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        A non-window-state event leaves geometry and window state unchanged.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        fixed_geometry = window.frameGeometry()
+        window._fixed_geometry = fixed_geometry
+        set_geometry = Mock()
+        monkeypatch.setattr(window, "setGeometry", set_geometry)
+
+        window.changeEvent(QEvent(QEvent.Type.ActivationChange))
+
+        set_geometry.assert_not_called()
+
+    def test_normal_window_state_change_does_not_restore_geometry(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        A normal window-state change does not redundantly restore cached geometry.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        window._fixed_geometry = window.frameGeometry()
+        set_geometry = Mock()
+        monkeypatch.setattr(window, "setGeometry", set_geometry)
+        monkeypatch.setattr(window, "isFullScreen", lambda: False)
+        monkeypatch.setattr(window, "isMaximized", lambda: False)
+
+        window.changeEvent(QEvent(QEvent.Type.WindowStateChange))
+
+        set_geometry.assert_not_called()
+
+    def test_fullscreen_state_change_without_cached_geometry_does_not_restore_geometry(
+        self, monkeypatch, tmp_path, qapplication
+    ):
+        """
+        A fullscreen state change is normalized even when cached geometry is missing.
+
+        :param monkeypatch:
+        :param tmp_path:
+        :param qapplication:
+        :return:
+        """
+
+        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
+        monkeypatch.setattr(
+            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+        )
+        window = MainWindow()
+        if hasattr(window, "_fixed_geometry"):
+            del window._fixed_geometry
+        set_geometry = Mock()
+        monkeypatch.setattr(window, "setGeometry", set_geometry)
+        monkeypatch.setattr(window, "isFullScreen", lambda: True)
+        monkeypatch.setattr(window, "isMaximized", lambda: False)
+
+        window.changeEvent(QEvent(QEvent.Type.WindowStateChange))
+
+        set_geometry.assert_not_called()
 
 
 class TestLatestChangelog:
@@ -2334,30 +2755,24 @@ class TestSelectLanguage:
     def test_does_not_call_disabled_retranslation_callback(self, monkeypatch):
         """
         A None retranslation callback is ignored.
-
         :param monkeypatch:
         :return:
         """
-
         translation = Mock()
         translation.gettext = lambda message: message
         translation.ngettext = lambda singular, plural, count: singular
-
         monkeypatch.setattr(
             desktop_module,
             "install_language",
             Mock(return_value=translation),
         )
         monkeypatch.setattr(desktop_module, "save_saved_language", Mock())
-
         window = SimpleNamespace(
             settings_path=Path("/tmp/settings.ini"),
             set_language_action_checked=Mock(),
             retranslate_ui=None,
         )
-
         MainWindow.select_language(window, "es")
-
         window.set_language_action_checked.assert_called_once_with("es")
 
     def test_locale_installation_failure_stops_selection(self, monkeypatch):
