@@ -51,7 +51,7 @@ class NextcloudWebDAVClient:
         )
 
         settings = self.load_settings(str(self.settings_path))
-        url = settings["url"]
+        url = self.ensure_https_scheme(settings["url"])
         username = settings["username"]
         password = settings["password"]
         addressbook = settings["addressbook"]
@@ -64,6 +64,26 @@ class NextcloudWebDAVClient:
         self.session = requests.Session()
         self.session.auth = HTTPBasicAuth(username=username, password=password)
         self.verify_ssl = verify_ssl
+
+    @staticmethod
+    def ensure_https_scheme(url: str | None) -> str:
+        """
+        Ensures that the provided URL has an HTTP or HTTPS scheme. If no scheme is present,
+        it defaults to HTTPS.
+
+        :param url: The URL to normalize.
+        :return: The normalized URL with an HTTP or HTTPS scheme.
+        """
+
+        if not url:
+            return ""
+
+        normalized_url = url.strip()
+
+        if not re.match(r"^[A-Za-z][A-Za-z0-9+.-]*://", normalized_url):
+            normalized_url = f"https://{normalized_url}"
+
+        return normalized_url
 
     @staticmethod
     def _get_venv_path() -> str:
