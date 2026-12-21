@@ -45,6 +45,11 @@ Section Order:
 
 ### Fixed
 
+- Prevent resizing of the desktop application window to avoid layout issues and
+  maintain a consistent user interface. The window size is now fixed to ensure that all
+  elements are displayed correctly without distortion or overlap. (Thanks to @Karybdhus
+  for being curious, clicking around uncontrollably and finding and reporting this
+  issue)
 - `ValueError` when no scheme is provided in the Nextcloud URL (e.g., `https://` or
   `http://`), which caused the URL to be invalid and resulted in a `ValueError` when
   trying to parse it. Now, if the scheme is missing, `https://` will be automatically

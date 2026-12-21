@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Nextcloud Contacts to GEQUDIO\n"
 "Report-Msgid-Bugs-To: https://weblate.ppfeufer.de/projects/python-apps/nextcloud-contacts-to-gequdio/\n"
-"POT-Creation-Date: 2026-12-21 11:38+0000\n"
+"POT-Creation-Date: 2026-12-21 12:51+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -53,7 +53,7 @@ msgstr ""
 
 #: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:462
 #: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:569
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:854
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:924
 msgid "Nextcloud Contacts to GEQUDIO"
 msgstr ""
 
@@ -93,97 +93,97 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:607
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:857
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:677
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:927
 msgid "Verify SSL Certificate"
 msgstr ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:610
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:860
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:680
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:930
 msgid "Nextcloud URL"
 msgstr ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:617
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:861
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:687
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:931
 msgid "Username"
 msgstr ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:618
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:862
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:688
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:932
 msgid "Password"
 msgstr ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:619
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:863
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:689
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:933
 msgid "Addressbook"
 msgstr ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:633
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:858
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:703
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:928
 msgid "Save settings"
 msgstr ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:634
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:859
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:704
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:929
 msgid "Create GEQUDIO XML"
 msgstr ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:642
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:865
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:712
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:935
 msgid "Settings"
 msgstr ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:649
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:864
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:719
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:934
 msgid "Ready"
 msgstr ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:674
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:744
 msgid "Scheme missing (http or https). HTTPS will be assumed."
 msgstr ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:695
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:745
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:871
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:874
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:765
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:815
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:941
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:944
 msgid "Language"
 msgstr ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:725
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:734
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:876
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:877
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:795
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:804
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:946
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:947
 msgid "Help"
 msgstr ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:726
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:878
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:796
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:948
 msgid "About…"
 msgstr ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:928
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:998
 msgid "Settings saved."
 msgstr ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:932
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:1002
 msgid "Could not save settings"
 msgstr ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:949
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:1019
 msgid "XML export cancelled."
 msgstr ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:958
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:1028
 msgid "Fetching contacts…"
 msgstr ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:976
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:1046
 msgid "Created {count} contact in:\n{output}"
 msgid_plural "Created {count} contacts in:\n{output}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:996
-#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:998
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:1066
+#: nextcloud_contacts_to_gequdio/desktop_app/desktop.py:1068
 msgid "Export failed."
 msgstr ""

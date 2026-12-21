@@ -568,7 +568,13 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
 
         self.setWindowTitle(_("Nextcloud Contacts to GEQUDIO"))
         self.setWindowIcon(application_icon())
-        self.setMinimumWidth(620)
+        self.setWindowFlags(
+            Qt.WindowType.Window
+            | Qt.WindowType.WindowTitleHint
+            | Qt.WindowType.WindowCloseButtonHint
+            | Qt.WindowType.WindowSystemMenuHint
+            | Qt.WindowType.MSWindowsFixedSizeDialogHint
+        )
 
         self.config_dir = desktop_config_dir()
         self.config_dir.mkdir(parents=True, exist_ok=True)
@@ -585,6 +591,70 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         self.export_button.clicked.connect(self.export_contacts)
         self.url.textChanged.connect(self._update_nextcloud_url_notice)
         self.load_settings()
+        self.adjustSize()
+        self._fixed_geometry = self.frameGeometry()
+        self.setMinimumSize(self.size())
+        self.setMaximumSize(self.size())
+
+    def showFullScreen(self) -> None:  # pylint: disable=invalid-name
+        """
+        Prevent fullscreen mode for this fixed-size application window.
+
+        :return: None
+        """
+
+        self.showNormal()
+
+    def showMaximized(self) -> None:  # pylint: disable=invalid-name
+        """
+        Prevent maximized mode for this fixed-size application window.
+
+        :return: None
+        """
+
+        self.showNormal()
+
+    def setWindowState(self, state) -> None:  # pylint: disable=invalid-name
+        """
+        Ignore fullscreen and maximized state requests.
+
+        :param state: Requested Qt window state.
+        :return: None
+        """
+
+        if state & (Qt.WindowState.WindowFullScreen | Qt.WindowState.WindowMaximized):
+            super().setWindowState(Qt.WindowState.WindowNoState)
+
+            return
+
+        super().setWindowState(state)
+
+    def changeEvent(self, event) -> None:  # pylint: disable=invalid-name
+        """
+        Restore fixed window geometry after window-state changes.
+
+        :param event: Qt window state/event.
+        :return: None
+        """
+
+        super().changeEvent(event)
+
+        if event.type() == event.Type.WindowStateChange:
+            if self.isFullScreen() or self.isMaximized():
+                super().setWindowState(Qt.WindowState.WindowNoState)
+
+                if hasattr(self, "_fixed_geometry"):
+                    self.setGeometry(self._fixed_geometry)
+
+    def mouseDoubleClickEvent(self, event) -> None:  # pylint: disable=invalid-name
+        """
+        Ignore title-bar double-click maximize requests.
+
+        :param event: Mouse event.
+        :return: None
+        """
+
+        event.ignore()
 
     def _setup_content(self) -> QWidget:
         """
