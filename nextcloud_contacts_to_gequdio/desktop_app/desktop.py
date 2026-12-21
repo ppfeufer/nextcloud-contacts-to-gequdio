@@ -591,7 +591,10 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         self.export_button.clicked.connect(self.export_contacts)
         self.url.textChanged.connect(self._update_nextcloud_url_notice)
         self.load_settings()
-        self.adjustSize()
+        self.adjustSize()  # Adjusting the size of the application window to fit the content
+        fixed_geometry = self.frameGeometry()
+        fixed_geometry.setWidth(round(fixed_geometry.height() * 16 / 9))
+        self.setGeometry(fixed_geometry)
         self._fixed_geometry = self.frameGeometry()
         self.setMinimumSize(self.size())
         self.setMaximumSize(self.size())
@@ -666,6 +669,7 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         spacer_height = 12
         central = QWidget()
         layout = QVBoxLayout(central)
+        layout.setContentsMargins(25, 25, 25, 25)
         form = QFormLayout()
         form.setVerticalSpacing(spacer_height)
 
@@ -717,9 +721,11 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         layout.addWidget(self.settings_status)
 
         self.status = QLabel(_("Ready"))
+        self.status.setWordWrap(True)
         self.status.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
         )
+        self.status.setFixedHeight(self.status.fontMetrics().height() * 3)
 
         layout.addWidget(self.status)
 

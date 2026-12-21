@@ -819,6 +819,14 @@ class TestMainWindow:
         assert window.verify_ssl.isChecked()
         assert window.worker is None
         assert window.status.text() == "Ready"
+        margins = window.centralWidget().layout().contentsMargins()
+        assert margins.left() == 25
+        assert margins.top() == 25
+        assert margins.right() == 25
+        assert margins.bottom() == 25
+        assert window.status.height() >= window.status.fontMetrics().height() * 3
+        frame_geometry = window.frameGeometry()
+        assert abs(frame_geometry.width() * 9 - frame_geometry.height() * 16) <= 9
 
     def test_loads_saved_settings_into_controls(
         self, monkeypatch, tmp_path, qapplication
