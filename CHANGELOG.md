@@ -58,6 +58,8 @@ Section Order:
 
 ### Changed
 
+- Frame geometry and inner margins, so it doesn't look like a "tiny" window anymore and
+  the content is not cramped against the edges of the window
 - App window title cleaned up
 
 ## [4.0.0-alpha.3] - 2026-12-20
