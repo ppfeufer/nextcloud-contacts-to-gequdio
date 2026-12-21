@@ -60,7 +60,9 @@ Section Order:
   `http://`), which caused the URL to be invalid and resulted in a `ValueError` when
   trying to parse it. Now, if the scheme is missing, `https://` will be automatically
   prepended and the URL will be validated correctly. The Desktop application will also
-  display a message to inform the user about the correction.
+  display a message to inform the user about the correction. (Thanks to @thegilm for
+  not knowing how to copy/paste the Nextcloud URL properly and putting in the host manually
+  only to be faced with an error)
 
 ### Changed
 
