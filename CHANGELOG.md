@@ -43,6 +43,8 @@ Section Order:
 
 <!-- Your changes go here -->
 
+## [4.0.0-beta.1] - 2026-12-22
+
 ### Added
 
 - Markdown parser for the changelog to display it in the desktop applications info window
@@ -234,6 +236,7 @@ Section Order:
 [4.0.0-alpha.2]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0-alpha.2 "v4.0.0-alpha.2"
 [4.0.0-alpha.3]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0-alpha.3 "v4.0.0-alpha.3"
 [4.0.0-alpha.4]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0-alpha.4 "v4.0.0-alpha.4"
+[4.0.0-beta.1]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0-beta.1 "v4.0.0-beta.1"
 [in development]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...HEAD "In Development"
 [keep a changelog]: https://keepachangelog.com/en/1.0.0/ "Keep a Changelog"
 [semantic versioning]: https://semver.org/spec/v2.0.0.html "Semantic Versioning"
