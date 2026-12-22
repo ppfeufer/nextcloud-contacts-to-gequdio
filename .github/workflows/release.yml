@@ -61,7 +61,9 @@ jobs:
       - name: Install AppImage tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y wget fuse libfuse2 librsvg2-bin squashfs-tools zsync
+          sudo apt-get install -y \
+            wget fuse libfuse2 librsvg2-bin squashfs-tools zsync \
+            libegl1 libgl1 libglx-mesa0 libegl-mesa0 libxkbcommon-x11-0 libxcb-cursor0
 
       - name: Build AppImage
         run: |
