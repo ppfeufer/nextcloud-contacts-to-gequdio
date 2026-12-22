@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 
 # Nextcloud Contacts to GEQUDIO
 from nextcloud_contacts_to_gequdio.desktop_app.i18n import I18n
-from nextcloud_contacts_to_gequdio.desktop_app.scripts.l10n import locale_territory
+from nextcloud_contacts_to_gequdio.desktop_app.scripts.l10n import L10n
 
 TRANSLATION = I18n().install_translation()
 _ = TRANSLATION.gettext  # Single string translation function
@@ -153,7 +153,7 @@ class DesktopResources:
         :return: Flag path or None.
         """
 
-        territory = locale_territory(locale_name)
+        territory = L10n.locale_territory(locale_name)
 
         if not territory:
             return None

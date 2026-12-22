@@ -2353,7 +2353,7 @@ class TestLocaleFlagPath:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "")
+        monkeypatch.setattr(desktop_module.L10n, "locale_territory", lambda locale: "")
 
         assert DesktopResources.locale_flag_path("xx") is None
 
@@ -2374,7 +2374,9 @@ class TestLocaleFlagPath:
         flag.write_text("<svg />", encoding="utf-8")
         monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
         monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
-        monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "DE")
+        monkeypatch.setattr(
+            desktop_module.L10n, "locale_territory", lambda locale: "DE"
+        )
 
         assert DesktopResources.locale_flag_path("de-DE") == flag
 
@@ -2406,7 +2408,9 @@ class TestLocaleFlagPath:
 
         monkeypatch.setattr(sys, "_MEIPASS", str(bundled_dir), raising=False)
         monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
-        monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "UA")
+        monkeypatch.setattr(
+            desktop_module.L10n, "locale_territory", lambda locale: "UA"
+        )
 
         assert DesktopResources.locale_flag_path("uk-UA") == bundled_flag
 
@@ -2425,7 +2429,9 @@ class TestLocaleFlagPath:
         flag.write_text("<svg />", encoding="utf-8")
         monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
         monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
-        monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "AT")
+        monkeypatch.setattr(
+            desktop_module.L10n, "locale_territory", lambda locale: "AT"
+        )
 
         assert DesktopResources.locale_flag_path("de-AT") == flag
 
@@ -2444,7 +2450,9 @@ class TestLocaleFlagPath:
         flag.write_text("<svg />", encoding="utf-8")
         monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
         monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
-        monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "CH")
+        monkeypatch.setattr(
+            desktop_module.L10n, "locale_territory", lambda locale: "CH"
+        )
 
         assert DesktopResources.locale_flag_path("de-CH") == flag
 
@@ -2462,7 +2470,9 @@ class TestLocaleFlagPath:
         directory.mkdir(parents=True)
         monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
         monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
-        monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "FR")
+        monkeypatch.setattr(
+            desktop_module.L10n, "locale_territory", lambda locale: "FR"
+        )
 
         assert DesktopResources.locale_flag_path("fr-FR") is None
 
@@ -2479,7 +2489,9 @@ class TestLocaleFlagPath:
         source_dir.mkdir(parents=True)
         monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
         monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
-        monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "ES")
+        monkeypatch.setattr(
+            desktop_module.L10n, "locale_territory", lambda locale: "ES"
+        )
 
         assert DesktopResources.locale_flag_path("es-ES") is None
 
@@ -2508,7 +2520,9 @@ class TestLocaleFlagPath:
         source_dir.mkdir(parents=True)
         monkeypatch.setattr(sys, "_MEIPASS", str(bundled_dir), raising=False)
         monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
-        monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "AT")
+        monkeypatch.setattr(
+            desktop_module.L10n, "locale_territory", lambda locale: "AT"
+        )
 
         assert DesktopResources.locale_flag_path("de-AT") == bundled_flag
 
