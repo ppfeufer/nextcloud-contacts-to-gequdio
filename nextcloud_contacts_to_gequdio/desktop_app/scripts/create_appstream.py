@@ -40,17 +40,18 @@ def main() -> None:  # pylint: disable=too-many-locals
     output_file = output / f"{APPSTREAM_ID.lower()}.metainfo.xml"
 
     ET.register_namespace("", "https://specifications.freedesktop.org/metainfo/1.0")
+
     component = ET.Element(
         "component",
         {"type": "desktop-application"},
     )
+
     ET.SubElement(component, "id").text = APPSTREAM_ID
     ET.SubElement(component, "name").text = NAME
     ET.SubElement(component, "summary").text = SUMMARY
 
     metadata_license = ET.SubElement(component, "metadata_license")
     metadata_license.text = "CC0-1.0"
-
     project_license = ET.SubElement(component, "project_license")
     project_license.text = LICENSE
 
@@ -70,13 +71,11 @@ def main() -> None:  # pylint: disable=too-many-locals
     ET.SubElement(component, "url", {"type": "donation"}).text = (
         "https://ko-fi.com/ppfeufer"
     )
-
     ET.SubElement(
         component,
         "launchable",
         {"type": "desktop-id"},
     ).text = "nextcloud-contacts-to-gequdio.desktop"
-
     ET.SubElement(component, "icon", {"type": "stock"}).text = (
         "nextcloud-contacts-to-gequdio"
     )
@@ -97,6 +96,7 @@ def main() -> None:  # pylint: disable=too-many-locals
         "money-gambling",
         "money-advertising",
     )
+
     for attribute in none_attributes:
         ET.SubElement(content_rating, "content_attribute", {"id": attribute}).text = (
             "none"
@@ -124,12 +124,15 @@ def main() -> None:  # pylint: disable=too-many-locals
                 ET.SubElement(section_list, "li").text = note
 
     ET.indent(component, space="  ")
+
     xml_body = ET.tostring(
         component,
         encoding="utf-8",
         xml_declaration=True,
     )
+
     output_file.write_bytes(xml_body + b"\n")
+
     print(f"AppStream metadata created: {output_file}")
 
 
