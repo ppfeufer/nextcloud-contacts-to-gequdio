@@ -43,11 +43,13 @@ Section Order:
 
 <!-- Your changes go here -->
 
+## [4.0.0-alpha.4] - 2026-12-22
+
 ### Added
 
 - CLI options for the `nextcloud-contacts-to-gequdio` script to specify the settings
   file path and output file path. This allows users to customize the locations of these
-  files when running the script.
+  files when running the script. (See [README](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio#cli-options) for usage instructions)
 
 ### Fixed
 
@@ -223,6 +225,7 @@ Section Order:
 [4.0.0-alpha.1]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0-alpha.1 "v4.0.0-alpha.1"
 [4.0.0-alpha.2]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0-alpha.2 "v4.0.0-alpha.2"
 [4.0.0-alpha.3]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0-alpha.3 "v4.0.0-alpha.3"
+[4.0.0-alpha.4]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0-alpha.4 "v4.0.0-alpha.4"
 [in development]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...HEAD "In Development"
 [keep a changelog]: https://keepachangelog.com/en/1.0.0/ "Keep a Changelog"
 [semantic versioning]: https://semver.org/spec/v2.0.0.html "Semantic Versioning"
