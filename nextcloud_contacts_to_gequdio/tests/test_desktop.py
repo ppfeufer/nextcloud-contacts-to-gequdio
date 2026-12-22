@@ -1775,15 +1775,16 @@ class TestLatestChangelog:
         monkeypatch.setattr(desktop_module, "changelog_path", lambda: changelog)
         monkeypatch.setattr(desktop_module, "__version__", "1.2.3")
 
-        with patch.object(
-            desktop_module,
-            "latest_release",
-            return_value=("2026-12-18", [("Added", ["New feature"])]),
-        ) as parser:
+        with patch.object(desktop_module, "ChangelogParser") as parser_class:
+            parser = parser_class.return_value
+            parser.latest_release.return_value = (
+                "2026-12-18",
+                [("Added", ["New feature"])],
+            )
             result = latest_changelog()
 
         assert result == ("2026-12-18", [("Added", ["New feature"])])
-        parser.assert_called_once_with(changelog, "1.2.3")
+        parser.latest_release.assert_called_once_with(changelog, "1.2.3")
 
     def test_preserves_empty_release_date_when_sections_exist(
         self, monkeypatch, tmp_path
@@ -1800,11 +1801,11 @@ class TestLatestChangelog:
         changelog.write_text("# Changelog", encoding="utf-8")
         monkeypatch.setattr(desktop_module, "changelog_path", lambda: changelog)
 
-        with patch.object(
-            desktop_module,
-            "latest_release",
-            return_value=("", [("Fixed", ["Resolved issue"])]),
-        ):
+        with patch.object(desktop_module, "ChangelogParser") as parser_class:
+            parser_class.return_value.latest_release.return_value = (
+                "",
+                [("Fixed", ["Resolved issue"])],
+            )
             result = latest_changelog()
 
         assert result == ("", [("Fixed", ["Resolved issue"])])
@@ -1819,11 +1820,11 @@ class TestLatestChangelog:
 
         monkeypatch.setattr(desktop_module, "changelog_path", lambda: None)
 
-        with patch.object(desktop_module, "latest_release") as parser:
+        with patch.object(desktop_module, "ChangelogParser") as parser_class:
             result = latest_changelog()
 
         assert result == ("", [])
-        parser.assert_not_called()
+        parser_class.assert_not_called()
 
 
 class TestShowAboutDialog:

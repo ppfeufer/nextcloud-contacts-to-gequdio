@@ -13,7 +13,7 @@ sys.path.insert(0, str(project_root))
 # Nextcloud Contacts to GEQUDIO
 from nextcloud_contacts_to_gequdio import __github_repo__, __version__  # noqa: E402
 from nextcloud_contacts_to_gequdio.desktop_app.changelog import (  # noqa: E402
-    latest_release,
+    ChangelogParser,
 )
 
 APPSTREAM_ID = "com.github.ppfeufer.nextcloudcontactstogequdio"
@@ -104,7 +104,9 @@ def main() -> None:  # pylint: disable=too-many-locals
 
     releases = ET.SubElement(component, "releases")
     release_attrs = {"version": __version__}
-    date, notes = latest_release(project_root / "CHANGELOG.md", __version__)
+    date, notes = ChangelogParser().latest_release(
+        project_root / "CHANGELOG.md", __version__
+    )
 
     if date:
         release_attrs["date"] = date

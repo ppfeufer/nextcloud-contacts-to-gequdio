@@ -3,9 +3,45 @@ Test cases for changelog parsing helpers.
 """
 
 # Standard Library
+import re
 
 # Nextcloud Contacts to GEQUDIO
-from nextcloud_contacts_to_gequdio.desktop_app.changelog import latest_release
+from nextcloud_contacts_to_gequdio.desktop_app.changelog import ChangelogParser
+
+changelog_parser = ChangelogParser()
+
+
+class TestMarkdownToHtml:
+    """
+    Test cases for inline changelog Markdown rendering.
+    """
+
+    def test_renders_inline_markdown_and_escapes_html(self):
+        """
+        Links, emphasis, code, strikethrough, and escaped HTML are rendered safely.
+        """
+
+        result = changelog_parser.markdown_to_html(
+            "[README](https://example.com) with **bold**, *italic*, "
+            "~~old~~, `ValueError` and <tag>"
+        )
+
+        assert 'href="https://example.com"' in result
+        assert "README" in result
+        assert "font-weight:700" in result
+        assert "font-style:italic" in result
+        assert "text-decoration: line-through" in result
+        assert "ValueError" in result
+        assert "&lt;tag&gt;" in result
+
+    def test_rejects_non_external_link_protocols(self):
+        """
+        Unsafe Markdown link protocols are not converted to anchors.
+        """
+
+        result = changelog_parser.markdown_to_html("[Unsafe](javascript:alert(1))")
+
+        assert "<a " not in result
 
 
 class TestLatestRelease:
@@ -39,7 +75,7 @@ class TestLatestRelease:
             encoding="utf-8",
         )
 
-        date, sections = latest_release(changelog, "1.2.3")
+        date, sections = changelog_parser.latest_release(changelog, "1.2.3")
 
         assert date == "2026-12-18"
         assert sections == [
@@ -60,7 +96,7 @@ class TestLatestRelease:
 
         changelog = tmp_path / "missing.md"
 
-        assert latest_release(changelog, "1.2.3") == ("", [])
+        assert changelog_parser.latest_release(changelog, "1.2.3") == ("", [])
 
     def test_ignores_release_version_that_is_not_present(self, tmp_path):
         """
@@ -76,7 +112,7 @@ class TestLatestRelease:
             encoding="utf-8",
         )
 
-        assert latest_release(changelog, "1.2.3") == ("", [])
+        assert changelog_parser.latest_release(changelog, "1.2.3") == ("", [])
 
     def test_returns_empty_date_when_heading_has_no_dated_format(self, tmp_path):
         """
@@ -92,7 +128,7 @@ class TestLatestRelease:
             encoding="utf-8",
         )
 
-        assert latest_release(changelog, "1.2.3") == (
+        assert changelog_parser.latest_release(changelog, "1.2.3") == (
             "",
             [("Added", ["New feature"])],
         )
@@ -111,7 +147,7 @@ class TestLatestRelease:
             encoding="utf-8",
         )
 
-        assert latest_release(changelog, "2.0.0-beta.1") == (
+        assert changelog_parser.latest_release(changelog, "2.0.0-beta.1") == (
             "2026-11-30",
             [("Changed", ["Beta change"])],
         )
@@ -134,7 +170,7 @@ class TestLatestRelease:
             encoding="utf-8",
         )
 
-        assert latest_release(changelog, "1.2.3") == (
+        assert changelog_parser.latest_release(changelog, "1.2.3") == (
             "2026-12-18",
             [("Fixed", ["Resolved issue"])],
         )
@@ -157,7 +193,7 @@ class TestLatestRelease:
             encoding="utf-8",
         )
 
-        assert latest_release(changelog, "1.2.3") == (
+        assert changelog_parser.latest_release(changelog, "1.2.3") == (
             "2026-12-18",
             [("Added", ["Actual feature", "Another feature"])],
         )
@@ -181,7 +217,7 @@ class TestLatestRelease:
             encoding="utf-8",
         )
 
-        assert latest_release(changelog, "1.2.3") == (
+        assert changelog_parser.latest_release(changelog, "1.2.3") == (
             "2026-12-18",
             [("Added", ["Current feature"])],
         )
@@ -200,4 +236,139 @@ class TestLatestRelease:
             encoding="utf-8",
         )
 
-        assert latest_release(changelog, "1.2.3") == ("2026-12-18", [])
+        assert changelog_parser.latest_release(changelog, "1.2.3") == (
+            "2026-12-18",
+            [],
+        )
+
+
+class TestEscapeHtmlTag:
+    """
+    Test cases for escaping matched HTML tags.
+    """
+
+    def test_escapes_opening_and_closing_tags(self):
+        """
+        Opening and closing HTML tags are escaped safely.
+
+        :return:
+        """
+
+        opening_match = re.search(r"<[^>\n]*>", "<strong>")
+        closing_match = re.search(r"<[^>\n]*>", "</strong>")
+
+        assert opening_match is not None
+        assert closing_match is not None
+        assert changelog_parser._escape_html_tag(opening_match) == "&lt;strong&gt;"
+        assert changelog_parser._escape_html_tag(closing_match) == "&lt;/strong&gt;"
+
+    def test_escapes_quotes_and_ampersands_in_tag_attributes(self):
+        """
+        Quotes and ampersands in HTML tag attributes are escaped safely.
+
+        :return:
+        """
+
+        match = re.search(r"<[^>\n]*>", "<img alt=\"A & B\" data-label='C'>")
+
+        assert match is not None
+        assert changelog_parser._escape_html_tag(match) == (
+            "&lt;img alt=&quot;A &amp; B&quot; data-label=&#x27;C&#x27;&gt;"
+        )
+
+    def test_escapes_preescaped_html_entities_again(self):
+        """
+        Pre-escaped HTML entities in tags are escaped again to prevent injection.
+
+        :return:
+        """
+
+        match = re.search(r"<[^>\n]*>", "<tag name=&lt;value&gt;>")
+
+        assert match is not None
+        assert changelog_parser._escape_html_tag(match) == (
+            "&lt;tag name=&amp;lt;value&amp;gt;&gt;"
+        )
+
+
+class TestSanitizeInlineLink:
+    """
+    Test cases for sanitizing inline Markdown links.
+    """
+
+    def test_safe_https_links_are_preserved(self):
+        """
+        HTTPS links are retained unchanged.
+        """
+
+        match = re.search(
+            r"\[([^]\n]+)]\(([^)\s]+)\)",
+            "[Docs](https://example.com/page)",
+        )
+
+        assert match is not None
+        assert (
+            changelog_parser._sanitize_inline_link(match)
+            == "[Docs](https://example.com/page)"
+        )
+
+    def test_safe_protocols_are_case_insensitive(self):
+        """
+        Approved link protocols are recognized regardless of case.
+        """
+
+        match = re.search(
+            r"\[([^]\n]+)]\(([^)\s]+)\)",
+            "[Email](HTTPS://example.com)",
+        )
+
+        assert match is not None
+        assert (
+            changelog_parser._sanitize_inline_link(match)
+            == "[Email](HTTPS://example.com)"
+        )
+
+    def test_safe_relative_fragment_and_mail_links_are_preserved(self):
+        """
+        Relative paths, fragments, and mailto links remain available.
+        """
+
+        links = (
+            "[Guide](/docs)",
+            "[Section](#changes)",
+            "[Contact](mailto:team@example.com)",
+        )
+
+        for link in links:
+            match = re.search(r"\[([^]\n]+)]\(([^)\s]+)\)", link)
+
+            assert match is not None
+            assert changelog_parser._sanitize_inline_link(match) == link
+
+    def test_unsafe_links_return_only_the_escaped_label(self):
+        """
+        Unsafe URL targets are removed and HTML in labels is escaped.
+        """
+
+        match = re.search(
+            r"\[([^]\n]+)]\(([^)\s]+)\)",
+            "[Unsafe](javascript:alert(1))",
+        )
+
+        assert match is not None
+        assert changelog_parser._sanitize_inline_link(match) == "Unsafe"
+
+    def test_unsafe_link_label_escapes_ampersand_quotes_and_angle_brackets(self):
+        """
+        Label text from unsafe links is escaped for safe text rendering.
+        """
+
+        match = re.search(
+            r"\[([^]\n]+)]\(([^)\s]+)\)",
+            '[A & <tag> "value"](javascript:alert(1))',
+        )
+
+        assert match is not None
+        assert changelog_parser._sanitize_inline_link(match) == (
+            "A &amp; &lt;tag&gt; &quot;value&quot;"
+        )

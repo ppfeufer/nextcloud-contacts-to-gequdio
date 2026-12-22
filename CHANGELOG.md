@@ -43,6 +43,10 @@ Section Order:
 
 <!-- Your changes go here -->
 
+### Added
+
+- Markdown parser for the changelog to display it in the desktop applications info window
+
 ## [4.0.0-alpha.4] - 2026-12-22
 
 ### Added
