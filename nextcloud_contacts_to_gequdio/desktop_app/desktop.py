@@ -63,7 +63,7 @@ except ImportError as exc:
 from nextcloud_contacts_to_gequdio import __github_repo__, __version__  # noqa: E402
 from nextcloud_contacts_to_gequdio.desktop_app import __weblate_url__  # noqa: E402
 from nextcloud_contacts_to_gequdio.desktop_app.changelog import (  # noqa: E402
-    latest_release,
+    ChangelogParser,
 )
 from nextcloud_contacts_to_gequdio.nextcloud_to_gequdio import (  # noqa: E402
     NextcloudWebDAVClient,
@@ -434,7 +434,7 @@ def latest_changelog() -> tuple[str, list[tuple[str, list[str]]]]:
     if path is None:
         return "", []
 
-    return latest_release(path, __version__)
+    return ChangelogParser().latest_release(path, __version__)
 
 
 def show_about_dialog(parent: QMainWindow) -> None:  # pylint: disable=too-many-locals
@@ -474,15 +474,19 @@ def show_about_dialog(parent: QMainWindow) -> None:  # pylint: disable=too-many-
 
     if sections:
         heading = f"<b>What&apos;s New in Version {html.escape(__version__)}"
+
         if release_date:
             heading += f" ({html.escape(release_date)})"
+
         heading += "</b>"
         changelog_html = f"<p>{heading}</p>"
 
         for section_name, notes in sections:
             changelog_html += f"<p><b>{html.escape(section_name)}</b></p><ul>"
+
             for note in notes:
-                changelog_html += f"<li>{html.escape(note)}</li>"
+                changelog_html += f"<li>{ChangelogParser().markdown_to_html(note)}</li>"
+
             changelog_html += "</ul>"
 
     browser = QTextBrowser()
