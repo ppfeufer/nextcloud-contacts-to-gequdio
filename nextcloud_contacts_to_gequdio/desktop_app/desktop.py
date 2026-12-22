@@ -437,6 +437,26 @@ def latest_changelog() -> tuple[str, list[tuple[str, list[str]]]]:
     return ChangelogParser().latest_release(path, __version__)
 
 
+def configure_fixed_size_window(window: QWidget, window_type: Qt.WindowType) -> None:
+    """
+    Configure a window with a fixed title-bar style and static size.
+
+    :param window: Window or dialog to configure.
+    :param window_type: Base Qt window type.
+    :return: None
+    """
+
+    window.setWindowFlags(
+        window_type
+        | Qt.WindowType.WindowTitleHint
+        | Qt.WindowType.WindowCloseButtonHint
+        | Qt.WindowType.WindowSystemMenuHint
+        | Qt.WindowType.MSWindowsFixedSizeDialogHint
+    )
+    window.setMinimumSize(window.size())
+    window.setMaximumSize(window.size())
+
+
 def show_about_dialog(parent: QMainWindow) -> None:  # pylint: disable=too-many-locals
     """
     Show the application About dialog.
@@ -510,6 +530,8 @@ def show_about_dialog(parent: QMainWindow) -> None:  # pylint: disable=too-many-
     close_button = QPushButton(_("Close"))
     close_button.clicked.connect(dialog.accept)
     layout.addWidget(close_button)
+    dialog.adjustSize()
+    configure_fixed_size_window(dialog, Qt.WindowType.Dialog)
     dialog.exec()
 
 
@@ -572,13 +594,6 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
 
         self.setWindowTitle(_("Nextcloud Contacts to GEQUDIO"))
         self.setWindowIcon(application_icon())
-        self.setWindowFlags(
-            Qt.WindowType.Window
-            | Qt.WindowType.WindowTitleHint
-            | Qt.WindowType.WindowCloseButtonHint
-            | Qt.WindowType.WindowSystemMenuHint
-            | Qt.WindowType.MSWindowsFixedSizeDialogHint
-        )
 
         self.config_dir = desktop_config_dir()
         self.config_dir.mkdir(parents=True, exist_ok=True)
@@ -600,8 +615,7 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         fixed_geometry.setWidth(round(fixed_geometry.height() * 16 / 9))
         self.setGeometry(fixed_geometry)
         self._fixed_geometry = self.frameGeometry()
-        self.setMinimumSize(self.size())
-        self.setMaximumSize(self.size())
+        configure_fixed_size_window(self, Qt.WindowType.Window)
 
     def showFullScreen(self) -> None:  # pylint: disable=invalid-name
         """
