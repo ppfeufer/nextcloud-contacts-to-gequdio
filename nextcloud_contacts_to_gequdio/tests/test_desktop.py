@@ -17,19 +17,12 @@ from PySide6.QtCore import QEvent
 # Nextcloud Contacts to GEQUDIO
 from nextcloud_contacts_to_gequdio.desktop_app import desktop as desktop_module
 from nextcloud_contacts_to_gequdio.desktop_app.desktop import (
+    DesktopConfig,
+    DesktopDialogs,
+    DesktopResources,
     ExportWorker,
     MainWindow,
-    application_icon,
-    changelog_path,
-    configure_fixed_size_window,
-    desktop_config_dir,
-    latest_changelog,
-    locale_flag_path,
     main,
-    read_saved_language,
-    save_saved_language,
-    select_output_file,
-    show_about_dialog,
 )
 
 DESKTOP_MODULE_PATH = Path(__file__).parents[1] / "desktop_app" / "desktop.py"
@@ -49,7 +42,7 @@ class TestDesktopDependencyHandling:
 
         namespace = runpy.run_path(str(DESKTOP_MODULE_PATH), run_name="desktop_test")
 
-        assert callable(namespace["desktop_config_dir"])
+        assert callable(namespace["DesktopConfig"].config_dir)
         assert callable(namespace["main"])
 
     def test_missing_pyside6_dependency_displays_installation_guidance(
@@ -135,7 +128,7 @@ class TestDesktopConfigDir:
         monkeypatch.setattr(sys, "platform", "win32")
         monkeypatch.setenv("APPDATA", str(appdata))
 
-        assert desktop_config_dir() == appdata / "nextcloud-contacts-to-gequdio"
+        assert DesktopConfig.config_dir() == appdata / "nextcloud-contacts-to-gequdio"
 
     def test_falls_back_to_user_profile_on_windows(self, monkeypatch, tmp_path):
         """
@@ -155,7 +148,7 @@ class TestDesktopConfigDir:
 
         expected = tmp_path / "AppData" / "Roaming" / "nextcloud-contacts-to-gequdio"
 
-        assert desktop_config_dir() == expected
+        assert DesktopConfig.config_dir() == expected
 
     def test_uses_application_support_directory_on_macos(self, monkeypatch, tmp_path):
         """
@@ -179,7 +172,7 @@ class TestDesktopConfigDir:
             / "nextcloud-contacts-to-gequdio"
         )
 
-        assert desktop_config_dir() == expected
+        assert DesktopConfig.config_dir() == expected
 
     def test_uses_xdg_config_home_on_linux(self, monkeypatch, tmp_path):
         """
@@ -194,7 +187,10 @@ class TestDesktopConfigDir:
         monkeypatch.setattr(sys, "platform", "linux")
         monkeypatch.setenv("XDG_CONFIG_HOME", str(xdg_config_home))
 
-        assert desktop_config_dir() == xdg_config_home / "nextcloud-contacts-to-gequdio"
+        assert (
+            DesktopConfig.config_dir()
+            == xdg_config_home / "nextcloud-contacts-to-gequdio"
+        )
 
     def test_falls_back_to_dot_config_on_linux(self, monkeypatch, tmp_path):
         """
@@ -214,7 +210,7 @@ class TestDesktopConfigDir:
 
         expected = tmp_path / ".config" / "nextcloud-contacts-to-gequdio"
 
-        assert desktop_config_dir() == expected
+        assert DesktopConfig.config_dir() == expected
 
     def test_accepts_empty_xdg_config_home_without_substituting_fallback(
         self, monkeypatch
@@ -229,7 +225,7 @@ class TestDesktopConfigDir:
         monkeypatch.setattr(sys, "platform", "linux")
         monkeypatch.setenv("XDG_CONFIG_HOME", "")
 
-        assert desktop_config_dir() == Path("nextcloud-contacts-to-gequdio")
+        assert DesktopConfig.config_dir() == Path("nextcloud-contacts-to-gequdio")
 
 
 class TestApplicationIcon:
@@ -267,7 +263,7 @@ class TestApplicationIcon:
         expected_icon = object()
 
         with patch.object(desktop_module, "QIcon", return_value=expected_icon) as qicon:
-            result = application_icon()
+            result = DesktopResources.application_icon()
 
         assert result is expected_icon
         qicon.assert_called_once_with(str(bundled_icon))
@@ -296,7 +292,7 @@ class TestApplicationIcon:
         expected_icon = object()
 
         with patch.object(desktop_module, "QIcon", return_value=expected_icon) as qicon:
-            result = application_icon()
+            result = DesktopResources.application_icon()
 
         assert result is expected_icon
         qicon.assert_called_once_with(str(source_icon))
@@ -322,7 +318,7 @@ class TestApplicationIcon:
         expected_icon = object()
 
         with patch.object(desktop_module, "QIcon", return_value=expected_icon) as qicon:
-            result = application_icon()
+            result = DesktopResources.application_icon()
 
         assert result is expected_icon
         qicon.assert_called_once_with(str(source_icon))
@@ -345,7 +341,7 @@ class TestApplicationIcon:
         expected_icon = object()
 
         with patch.object(desktop_module, "QIcon", return_value=expected_icon) as qicon:
-            result = application_icon()
+            result = DesktopResources.application_icon()
 
         assert result is expected_icon
         qicon.assert_called_once_with()
@@ -367,7 +363,7 @@ class TestApplicationIcon:
         expected_icon = object()
 
         with patch.object(desktop_module, "QIcon", return_value=expected_icon) as qicon:
-            result = application_icon()
+            result = DesktopResources.application_icon()
 
         assert result is expected_icon
         qicon.assert_called_once_with()
@@ -400,7 +396,7 @@ class TestSelectOutputFile:
             "run",
             return_value=SimpleNamespace(returncode=0, stdout=selected + "\n"),
         ):
-            result = select_output_file(object())
+            result = DesktopDialogs.select_output_file(object())
 
         assert result == selected
 
@@ -424,7 +420,7 @@ class TestSelectOutputFile:
             "run",
             return_value=SimpleNamespace(returncode=1, stdout=""),
         ):
-            result = select_output_file(object())
+            result = DesktopDialogs.select_output_file(object())
 
         assert result is None
 
@@ -448,7 +444,7 @@ class TestSelectOutputFile:
             "run",
             return_value=SimpleNamespace(returncode=0, stdout="  \n"),
         ):
-            result = select_output_file(object())
+            result = DesktopDialogs.select_output_file(object())
 
         assert result is None
 
@@ -477,7 +473,7 @@ class TestSelectOutputFile:
             "run",
             return_value=SimpleNamespace(returncode=0, stdout=selected + "\n"),
         ):
-            result = select_output_file(object())
+            result = DesktopDialogs.select_output_file(object())
 
         assert result == selected
 
@@ -501,7 +497,7 @@ class TestSelectOutputFile:
             "run",
             return_value=SimpleNamespace(returncode=1, stdout=""),
         ):
-            result = select_output_file(object())
+            result = DesktopDialogs.select_output_file(object())
 
         assert result is None
 
@@ -527,7 +523,7 @@ class TestSelectOutputFile:
             "getSaveFileName",
             return_value=(selected, "XML files (*.xml)"),
         ):
-            result = select_output_file(parent)
+            result = DesktopDialogs.select_output_file(parent)
 
         assert result == selected
 
@@ -549,7 +545,7 @@ class TestSelectOutputFile:
             "getSaveFileName",
             return_value=("", ""),
         ):
-            result = select_output_file(parent)
+            result = DesktopDialogs.select_output_file(parent)
 
         assert result is None
 
@@ -603,7 +599,7 @@ class TestSelectOutputFile:
             raising=False,
         )
 
-        assert select_output_file(object()) == selected
+        assert DesktopDialogs.select_output_file(object()) == selected
 
     def test_returns_none_when_windows_dialog_is_cancelled(self, monkeypatch, tmp_path):
         """
@@ -632,7 +628,7 @@ class TestSelectOutputFile:
             raising=False,
         )
 
-        assert select_output_file(object()) is None
+        assert DesktopDialogs.select_output_file(object()) is None
 
 
 class TestExportWorker:
@@ -808,9 +804,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         assert window.url.text() == ""
@@ -851,9 +851,13 @@ class TestMainWindow:
             "verify_ssl=False\n",
             encoding="utf-8",
         )
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         assert window.url.text() == "https://cloud.example.com"
@@ -865,9 +869,13 @@ class TestMainWindow:
     def test_shows_notice_when_nextcloud_url_scheme_is_missing(
         self, monkeypatch, tmp_path, qapplication
     ):
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
 
@@ -895,9 +903,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         assert window.url.text() == ""
@@ -919,9 +931,13 @@ class TestMainWindow:
         """
 
         (tmp_path / "settings.ini").write_text("[other]\nkey=value\n", encoding="utf-8")
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         assert window.url.text() == ""
@@ -938,9 +954,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         window.url.setText("  https://cloud.example.com  ")
@@ -971,9 +991,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
 
         settings_path = tmp_path / "settings.ini"
@@ -1003,9 +1027,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         monkeypatch.setattr(
@@ -1026,13 +1054,19 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         window.save_settings = Mock(return_value=False)
-        with patch.object(desktop_module, "select_output_file") as select_output:
+        with patch.object(
+            desktop_module.DesktopDialogs, "select_output_file"
+        ) as select_output:
             window.export_contacts()
         select_output.assert_not_called()
 
@@ -1048,13 +1082,19 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         window.save_settings = Mock(return_value=True)
-        with patch.object(desktop_module, "select_output_file", return_value=None):
+        with patch.object(
+            desktop_module.DesktopDialogs, "select_output_file", return_value=None
+        ):
             window.export_contacts()
         assert window.status.text() == "XML export cancelled."
         assert window.worker is None
@@ -1071,9 +1111,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         window.save_settings = Mock(return_value=True)
@@ -1082,7 +1126,9 @@ class TestMainWindow:
 
         with (
             patch.object(
-                desktop_module, "select_output_file", return_value=str(output_path)
+                desktop_module.DesktopDialogs,
+                "select_output_file",
+                return_value=str(output_path),
             ),
             patch.object(
                 desktop_module, "ExportWorker", return_value=worker
@@ -1113,9 +1159,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         window.save_settings = Mock(return_value=True)
@@ -1123,7 +1173,9 @@ class TestMainWindow:
         worker = Mock()
         with (
             patch.object(
-                desktop_module, "select_output_file", return_value=str(output_path)
+                desktop_module.DesktopDialogs,
+                "select_output_file",
+                return_value=str(output_path),
             ),
             patch.object(
                 desktop_module, "ExportWorker", return_value=worker
@@ -1134,9 +1186,13 @@ class TestMainWindow:
         worker.start.assert_called_once_with()
 
     def test_reports_singular_export_status(self, monkeypatch, tmp_path, qapplication):
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
 
@@ -1149,9 +1205,13 @@ class TestMainWindow:
     def test_restores_controls_and_reports_failed_export(
         self, monkeypatch, tmp_path, qapplication
     ):
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         window.export_button.setEnabled(False)
@@ -1171,9 +1231,13 @@ class TestMainWindow:
     def test_shows_empty_export_error_message_without_adding_text(
         self, monkeypatch, tmp_path, qapplication
     ):
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         critical = Mock()
@@ -1187,9 +1251,13 @@ class TestMainWindow:
     def test_preserves_special_characters_in_export_error_message(
         self, monkeypatch, tmp_path, qapplication
     ):
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         critical = Mock()
@@ -1212,9 +1280,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         monkeypatch.setattr(
             desktop_module.I18n, "available_languages", lambda _self: []
@@ -1237,9 +1309,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         window.show()
@@ -1260,9 +1336,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         window.show()
@@ -1284,9 +1364,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         window.show()
@@ -1308,9 +1392,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         window.show()
@@ -1331,9 +1419,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         window.show()
@@ -1357,9 +1449,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         window.show()
@@ -1381,9 +1477,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         window.show()
@@ -1405,9 +1505,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         window.show()
@@ -1433,9 +1537,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         window.show()
@@ -1459,9 +1567,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         window.show()
@@ -1480,9 +1592,13 @@ class TestMainWindow:
         :param qapplication:
         :return:
         """
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         event = Mock()
@@ -1500,9 +1616,13 @@ class TestMainWindow:
         :param qapplication:
         :return:
         """
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         first_event = Mock()
@@ -1530,11 +1650,13 @@ class TestMainWindow:
 
         monkeypatch.setattr(sys, "argv", argv)
         monkeypatch.setattr(desktop_module, "QApplication", Mock(return_value=app))
-        monkeypatch.setattr(desktop_module, "application_icon", Mock(return_value=icon))
+        monkeypatch.setattr(
+            desktop_module.DesktopResources, "application_icon", Mock(return_value=icon)
+        )
         monkeypatch.setattr(desktop_module, "MainWindow", Mock(return_value=window))
         monkeypatch.setattr(desktop_module.sys, "exit", Mock())
         monkeypatch.setattr(
-            desktop_module,
+            desktop_module.DesktopConfig,
             "read_saved_language",
             Mock(return_value="en"),
         )
@@ -1574,7 +1696,9 @@ class TestMainWindow:
 
         monkeypatch.setattr(desktop_module, "QApplication", Mock(return_value=app))
         monkeypatch.setattr(
-            desktop_module, "application_icon", Mock(return_value=object())
+            desktop_module.DesktopResources,
+            "application_icon",
+            Mock(return_value=object()),
         )
         monkeypatch.setattr(desktop_module, "MainWindow", Mock(return_value=window))
         monkeypatch.setattr(desktop_module.sys, "exit", Mock())
@@ -1594,7 +1718,9 @@ class TestMainWindow:
         app = Mock()
         monkeypatch.setattr(desktop_module, "QApplication", Mock(return_value=app))
         monkeypatch.setattr(
-            desktop_module, "application_icon", Mock(return_value=object())
+            desktop_module.DesktopResources,
+            "application_icon",
+            Mock(return_value=object()),
         )
         monkeypatch.setattr(
             desktop_module,
@@ -1621,9 +1747,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         fixed_geometry = window.frameGeometry()
@@ -1649,9 +1779,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         fixed_geometry = window.frameGeometry()
@@ -1677,9 +1811,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         fixed_geometry = window.frameGeometry()
@@ -1703,9 +1841,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         window._fixed_geometry = window.frameGeometry()
@@ -1730,9 +1872,13 @@ class TestMainWindow:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "desktop_config_dir", lambda: tmp_path)
         monkeypatch.setattr(
-            desktop_module, "application_icon", lambda: desktop_module.QIcon()
+            desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
+            "application_icon",
+            lambda: desktop_module.QIcon(),
         )
         window = MainWindow()
         if hasattr(window, "_fixed_geometry"):
@@ -1760,9 +1906,11 @@ class TestLatestChangelog:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "changelog_path", lambda: None)
+        monkeypatch.setattr(
+            desktop_module.DesktopResources, "changelog_path", lambda: None
+        )
 
-        assert latest_changelog() == ("", [])
+        assert DesktopResources.latest_changelog() == ("", [])
 
     def test_parses_current_version_when_changelog_exists(self, monkeypatch, tmp_path):
         """
@@ -1775,7 +1923,9 @@ class TestLatestChangelog:
 
         changelog = tmp_path / "CHANGELOG.md"
         changelog.write_text("# Changelog", encoding="utf-8")
-        monkeypatch.setattr(desktop_module, "changelog_path", lambda: changelog)
+        monkeypatch.setattr(
+            desktop_module.DesktopResources, "changelog_path", lambda: changelog
+        )
         monkeypatch.setattr(desktop_module, "__version__", "1.2.3")
 
         with patch.object(desktop_module, "ChangelogParser") as parser_class:
@@ -1784,7 +1934,7 @@ class TestLatestChangelog:
                 "2026-12-18",
                 [("Added", ["New feature"])],
             )
-            result = latest_changelog()
+            result = DesktopResources.latest_changelog()
 
         assert result == ("2026-12-18", [("Added", ["New feature"])])
         parser.latest_release.assert_called_once_with(changelog, "1.2.3")
@@ -1802,14 +1952,16 @@ class TestLatestChangelog:
 
         changelog = tmp_path / "CHANGELOG.md"
         changelog.write_text("# Changelog", encoding="utf-8")
-        monkeypatch.setattr(desktop_module, "changelog_path", lambda: changelog)
+        monkeypatch.setattr(
+            desktop_module.DesktopResources, "changelog_path", lambda: changelog
+        )
 
         with patch.object(desktop_module, "ChangelogParser") as parser_class:
             parser_class.return_value.latest_release.return_value = (
                 "",
                 [("Fixed", ["Resolved issue"])],
             )
-            result = latest_changelog()
+            result = DesktopResources.latest_changelog()
 
         assert result == ("", [("Fixed", ["Resolved issue"])])
 
@@ -1821,10 +1973,12 @@ class TestLatestChangelog:
         :return:
         """
 
-        monkeypatch.setattr(desktop_module, "changelog_path", lambda: None)
+        monkeypatch.setattr(
+            desktop_module.DesktopResources, "changelog_path", lambda: None
+        )
 
         with patch.object(desktop_module, "ChangelogParser") as parser_class:
-            result = latest_changelog()
+            result = DesktopResources.latest_changelog()
 
         assert result == ("", [])
         parser_class.assert_not_called()
@@ -1862,13 +2016,13 @@ class TestShowAboutDialog:
             "https://github.com/example/project",
         )
         monkeypatch.setattr(
-            desktop_module,
+            desktop_module.DesktopResources,
             "application_icon",
             Mock(return_value=icon),
         )
         monkeypatch.setattr(desktop_module, "_", lambda message: message)
         monkeypatch.setattr(
-            desktop_module,
+            desktop_module.DesktopResources,
             "latest_changelog",
             Mock(
                 return_value=(
@@ -1891,7 +2045,7 @@ class TestShowAboutDialog:
             patch.object(desktop_module, "QTextBrowser", return_value=browser),
             patch.object(desktop_module, "QPushButton", return_value=close_button),
         ):
-            show_about_dialog(parent)
+            DesktopDialogs.show_about_dialog(parent)
 
         dialog_class.assert_called_once_with(parent)
         dialog.setWindowTitle.assert_called_once_with(
@@ -1899,7 +2053,7 @@ class TestShowAboutDialog:
         )
         dialog.setWindowIcon.assert_called_once_with(icon)
         logo.setPixmap.assert_called_once_with(icon_pixmap)
-        desktop_module.latest_changelog.assert_called_once_with()
+        desktop_module.DesktopResources.latest_changelog.assert_called_once_with()
         browser.setOpenExternalLinks.assert_called_once_with(True)
         close_button.clicked.connect.assert_called_once_with(dialog.accept)
         dialog.exec.assert_called_once_with()
@@ -1924,9 +2078,11 @@ class TestShowAboutDialog:
         browser = Mock()
         icon = Mock()
 
-        monkeypatch.setattr(desktop_module, "application_icon", Mock(return_value=icon))
         monkeypatch.setattr(
-            desktop_module,
+            desktop_module.DesktopResources, "application_icon", Mock(return_value=icon)
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
             "latest_changelog",
             Mock(return_value=("2026-12-18", [])),
         )
@@ -1939,7 +2095,7 @@ class TestShowAboutDialog:
             patch.object(desktop_module, "QTextBrowser", return_value=browser),
             patch.object(desktop_module, "QPushButton", return_value=Mock()),
         ):
-            show_about_dialog(object())
+            DesktopDialogs.show_about_dialog(object())
 
         html = browser.setHtml.call_args.args[0]
         assert "What&apos;s New in Version" not in html
@@ -1957,9 +2113,11 @@ class TestShowAboutDialog:
         icon = Mock()
 
         monkeypatch.setattr(desktop_module, "__version__", "1.2.3")
-        monkeypatch.setattr(desktop_module, "application_icon", Mock(return_value=icon))
         monkeypatch.setattr(
-            desktop_module,
+            desktop_module.DesktopResources, "application_icon", Mock(return_value=icon)
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
             "latest_changelog",
             Mock(return_value=("", [("Changed", ["Updated behavior"])])),
         )
@@ -1972,7 +2130,7 @@ class TestShowAboutDialog:
             patch.object(desktop_module, "QTextBrowser", return_value=browser),
             patch.object(desktop_module, "QPushButton", return_value=Mock()),
         ):
-            show_about_dialog(object())
+            DesktopDialogs.show_about_dialog(object())
 
         html = browser.setHtml.call_args.args[0]
         assert "What&apos;s New in Version 1.2.3</b>" in html
@@ -1996,9 +2154,11 @@ class TestShowAboutDialog:
             "__github_repo__",
             "https://github.com/example/<project>",
         )
-        monkeypatch.setattr(desktop_module, "application_icon", Mock(return_value=icon))
         monkeypatch.setattr(
-            desktop_module,
+            desktop_module.DesktopResources, "application_icon", Mock(return_value=icon)
+        )
+        monkeypatch.setattr(
+            desktop_module.DesktopResources,
             "latest_changelog",
             Mock(return_value=("<date>", [("<Added>", ["<New feature>"])])),
         )
@@ -2011,7 +2171,7 @@ class TestShowAboutDialog:
             patch.object(desktop_module, "QTextBrowser", return_value=browser),
             patch.object(desktop_module, "QPushButton", return_value=Mock()),
         ):
-            show_about_dialog(object())
+            DesktopDialogs.show_about_dialog(object())
 
         html = browser.setHtml.call_args.args[0]
         assert "&lt;1.0&gt;" in html
@@ -2036,7 +2196,7 @@ class TestReadSavedLanguage:
         :return:
         """
 
-        assert read_saved_language(tmp_path / "settings.ini") == "en"
+        assert DesktopConfig.read_saved_language(tmp_path / "settings.ini") == "en"
 
     def test_returns_persisted_locale(self, tmp_path):
         """
@@ -2049,7 +2209,7 @@ class TestReadSavedLanguage:
         settings_path = tmp_path / "settings.ini"
         settings_path.write_text("[desktop]\nlanguage=de-DE\n", encoding="utf-8")
 
-        assert read_saved_language(settings_path) == "de-DE"
+        assert DesktopConfig.read_saved_language(settings_path) == "de-DE"
 
     def test_trims_persisted_locale_whitespace(self, tmp_path):
         """
@@ -2062,7 +2222,7 @@ class TestReadSavedLanguage:
         settings_path = tmp_path / "settings.ini"
         settings_path.write_text("[desktop]\nlanguage=  uk_UA  \n", encoding="utf-8")
 
-        assert read_saved_language(settings_path) == "uk_UA"
+        assert DesktopConfig.read_saved_language(settings_path) == "uk_UA"
 
     @pytest.mark.parametrize(
         "settings_contents",
@@ -2087,7 +2247,7 @@ class TestReadSavedLanguage:
         settings_path = tmp_path / "settings.ini"
         settings_path.write_text(settings_contents, encoding="utf-8")
 
-        assert read_saved_language(settings_path) == "en"
+        assert DesktopConfig.read_saved_language(settings_path) == "en"
 
 
 class TestSaveSavedLanguage:
@@ -2104,7 +2264,7 @@ class TestSaveSavedLanguage:
         """
 
         settings_path = tmp_path / "nested" / "settings.ini"
-        save_saved_language(settings_path, "de-DE")
+        DesktopConfig.save_saved_language(settings_path, "de-DE")
         config = desktop_module.configparser.ConfigParser()
         config.read(settings_path, encoding="utf-8")
         assert config["desktop"]["language"] == "de-DE"
@@ -2119,9 +2279,9 @@ class TestSaveSavedLanguage:
 
         settings_path = tmp_path / "settings.ini"
         settings_path.write_text("[desktop]\nlanguage=de-DE\n", encoding="utf-8")
-        save_saved_language(settings_path, "uk_UA")
+        DesktopConfig.save_saved_language(settings_path, "uk_UA")
 
-        assert read_saved_language(settings_path) == "uk_UA"
+        assert DesktopConfig.read_saved_language(settings_path) == "uk_UA"
 
     def test_preserves_existing_sections_and_options(self, tmp_path):
         """
@@ -2136,7 +2296,7 @@ class TestSaveSavedLanguage:
             "[nextcloud]\nurl=https://cloud.example.com\nuser=alice\n",
             encoding="utf-8",
         )
-        save_saved_language(settings_path, "fr")
+        DesktopConfig.save_saved_language(settings_path, "fr")
         config = desktop_module.configparser.ConfigParser()
         config.read(settings_path, encoding="utf-8")
 
@@ -2157,7 +2317,7 @@ class TestSaveSavedLanguage:
             "[desktop]\nlanguage=en\nkey=value\n",
             encoding="utf-8",
         )
-        save_saved_language(settings_path, "es")
+        DesktopConfig.save_saved_language(settings_path, "es")
         config = desktop_module.configparser.ConfigParser()
         config.read(settings_path, encoding="utf-8")
 
@@ -2173,7 +2333,7 @@ class TestSaveSavedLanguage:
         """
 
         settings_path = tmp_path / "settings.ini"
-        save_saved_language(settings_path, "")
+        DesktopConfig.save_saved_language(settings_path, "")
         config = desktop_module.configparser.ConfigParser()
         config.read(settings_path, encoding="utf-8")
 
@@ -2195,7 +2355,7 @@ class TestLocaleFlagPath:
 
         monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "")
 
-        assert locale_flag_path("xx") is None
+        assert DesktopResources.locale_flag_path("xx") is None
 
     def test_returns_exact_source_flag_for_normalized_locale(
         self, monkeypatch, tmp_path
@@ -2216,7 +2376,7 @@ class TestLocaleFlagPath:
         monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
         monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "DE")
 
-        assert locale_flag_path("de-DE") == flag
+        assert DesktopResources.locale_flag_path("de-DE") == flag
 
     def test_prefers_bundled_exact_flag_over_source_flag(self, monkeypatch, tmp_path):
         """
@@ -2248,7 +2408,7 @@ class TestLocaleFlagPath:
         monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
         monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "UA")
 
-        assert locale_flag_path("uk-UA") == bundled_flag
+        assert DesktopResources.locale_flag_path("uk-UA") == bundled_flag
 
     def test_returns_source_territory_fallback_flag(self, monkeypatch, tmp_path):
         """
@@ -2267,7 +2427,7 @@ class TestLocaleFlagPath:
         monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
         monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "AT")
 
-        assert locale_flag_path("de-AT") == flag
+        assert DesktopResources.locale_flag_path("de-AT") == flag
 
     def test_returns_source_base_language_fallback_flag(self, monkeypatch, tmp_path):
         """
@@ -2286,7 +2446,7 @@ class TestLocaleFlagPath:
         monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
         monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "CH")
 
-        assert locale_flag_path("de-CH") == flag
+        assert DesktopResources.locale_flag_path("de-CH") == flag
 
     def test_ignores_directory_with_flag_name(self, monkeypatch, tmp_path):
         """
@@ -2304,7 +2464,7 @@ class TestLocaleFlagPath:
         monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
         monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "FR")
 
-        assert locale_flag_path("fr-FR") is None
+        assert DesktopResources.locale_flag_path("fr-FR") is None
 
     def test_returns_none_when_no_flag_candidate_exists(self, monkeypatch, tmp_path):
         """
@@ -2321,7 +2481,7 @@ class TestLocaleFlagPath:
         monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
         monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "ES")
 
-        assert locale_flag_path("es-ES") is None
+        assert DesktopResources.locale_flag_path("es-ES") is None
 
     def test_returns_bundled_territory_fallback_flag(self, monkeypatch, tmp_path):
         """
@@ -2350,7 +2510,7 @@ class TestLocaleFlagPath:
         monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
         monkeypatch.setattr(desktop_module, "locale_territory", lambda locale: "AT")
 
-        assert locale_flag_path("de-AT") == bundled_flag
+        assert DesktopResources.locale_flag_path("de-AT") == bundled_flag
 
 
 class TestCreateLanguageAction:
@@ -2371,7 +2531,9 @@ class TestCreateLanguageAction:
         menu.addAction.return_value = action
         window = SimpleNamespace(select_language=Mock())
         window.select_language = Mock()
-        monkeypatch.setattr(desktop_module, "locale_flag_path", lambda locale: None)
+        monkeypatch.setattr(
+            desktop_module.DesktopResources, "locale_flag_path", lambda locale: None
+        )
 
         result = MainWindow._create_language_action(window, menu, "de-DE", "Deutsch")
 
@@ -2397,7 +2559,9 @@ class TestCreateLanguageAction:
         flag_path = Path("/tmp/de_DE.svg")
         icon = object()
         monkeypatch.setattr(
-            desktop_module, "locale_flag_path", lambda locale: flag_path
+            desktop_module.DesktopResources,
+            "locale_flag_path",
+            lambda locale: flag_path,
         )
         monkeypatch.setattr(desktop_module, "QIcon", Mock(return_value=icon))
 
@@ -2419,7 +2583,9 @@ class TestCreateLanguageAction:
         menu = Mock()
         menu.addAction.return_value = action
         window = SimpleNamespace(select_language=Mock())
-        monkeypatch.setattr(desktop_module, "locale_flag_path", lambda locale: None)
+        monkeypatch.setattr(
+            desktop_module.DesktopResources, "locale_flag_path", lambda locale: None
+        )
 
         MainWindow._create_language_action(window, menu, "xx-XX", "Unknown")
 
@@ -2439,7 +2605,9 @@ class TestCreateLanguageAction:
         menu.addAction.return_value = action
         window = SimpleNamespace(select_language=Mock())
         window.select_language = Mock()
-        monkeypatch.setattr(desktop_module, "locale_flag_path", lambda locale: None)
+        monkeypatch.setattr(
+            desktop_module.DesktopResources, "locale_flag_path", lambda locale: None
+        )
 
         MainWindow._create_language_action(window, menu, "uk-UA", "Українська")
         callback = action.triggered.connect.call_args.args[0]
@@ -2640,7 +2808,9 @@ class TestConfigureFixedSizeWindow:
         window = desktop_module.QWidget()
         window.resize(640, 480)
 
-        configure_fixed_size_window(window, desktop_module.Qt.WindowType.Window)
+        DesktopDialogs.configure_fixed_size_window(
+            window, desktop_module.Qt.WindowType.Window
+        )
 
         window.resize(800, 600)
 
@@ -2658,7 +2828,9 @@ class TestConfigureFixedSizeWindow:
         dialog = desktop_module.QDialog()
         dialog.resize(620, 520)
 
-        configure_fixed_size_window(dialog, desktop_module.Qt.WindowType.Dialog)
+        DesktopDialogs.configure_fixed_size_window(
+            dialog, desktop_module.Qt.WindowType.Dialog
+        )
 
         dialog.resize(900, 700)
 
@@ -2676,7 +2848,9 @@ class TestConfigureFixedSizeWindow:
         window = desktop_module.QWidget()
         window.resize(360, 240)
 
-        configure_fixed_size_window(window, desktop_module.Qt.WindowType.Window)
+        DesktopDialogs.configure_fixed_size_window(
+            window, desktop_module.Qt.WindowType.Window
+        )
 
         assert window.minimumSize() == window.maximumSize()
         assert window.minimumSize() == window.size()
@@ -2691,11 +2865,15 @@ class TestConfigureFixedSizeWindow:
 
         window = desktop_module.QWidget()
         window.resize(320, 180)
-        configure_fixed_size_window(window, desktop_module.Qt.WindowType.Window)
+        DesktopDialogs.configure_fixed_size_window(
+            window, desktop_module.Qt.WindowType.Window
+        )
 
         window.resize(450, 300)
 
-        configure_fixed_size_window(window, desktop_module.Qt.WindowType.Window)
+        DesktopDialogs.configure_fixed_size_window(
+            window, desktop_module.Qt.WindowType.Window
+        )
 
         assert window.size().width() == 320
         assert window.size().height() == 180
@@ -2711,7 +2889,9 @@ class TestConfigureFixedSizeWindow:
         window = desktop_module.QWidget()
         window.resize(1, 1)
 
-        configure_fixed_size_window(window, desktop_module.Qt.WindowType.Window)
+        DesktopDialogs.configure_fixed_size_window(
+            window, desktop_module.Qt.WindowType.Window
+        )
 
         window.resize(100, 100)
 
@@ -2739,7 +2919,7 @@ class TestConfigureFixedSizeWindow:
         window = desktop_module.QWidget()
         window.resize(400, 225)
 
-        configure_fixed_size_window(window, window_type)
+        DesktopDialogs.configure_fixed_size_window(window, window_type)
 
         window.resize(1200, 675)
 
@@ -2812,7 +2992,9 @@ class TestSelectLanguage:
         save_saved_language = Mock()
 
         monkeypatch.setattr(desktop_module.I18n, "install_language", install_language)
-        monkeypatch.setattr(desktop_module, "save_saved_language", save_saved_language)
+        monkeypatch.setattr(
+            desktop_module.DesktopConfig, "save_saved_language", save_saved_language
+        )
 
         window = SimpleNamespace(
             settings_path=Path("/tmp/settings.ini"),
@@ -2844,7 +3026,9 @@ class TestSelectLanguage:
         install_language = Mock(return_value=translation)
         save_saved_language = Mock()
         monkeypatch.setattr(desktop_module.I18n, "install_language", install_language)
-        monkeypatch.setattr(desktop_module, "save_saved_language", save_saved_language)
+        monkeypatch.setattr(
+            desktop_module.DesktopConfig, "save_saved_language", save_saved_language
+        )
 
         window = SimpleNamespace(
             settings_path=Path("/tmp/settings.ini"),
@@ -2876,7 +3060,7 @@ class TestSelectLanguage:
             "install_language",
             Mock(return_value=translation),
         )
-        monkeypatch.setattr(desktop_module, "save_saved_language", Mock())
+        monkeypatch.setattr(desktop_module.DesktopConfig, "save_saved_language", Mock())
 
         window = SimpleNamespace(
             settings_path=Path("/tmp/settings.ini"),
@@ -2901,7 +3085,7 @@ class TestSelectLanguage:
             "install_language",
             Mock(return_value=translation),
         )
-        monkeypatch.setattr(desktop_module, "save_saved_language", Mock())
+        monkeypatch.setattr(desktop_module.DesktopConfig, "save_saved_language", Mock())
         window = SimpleNamespace(
             settings_path=Path("/tmp/settings.ini"),
             set_language_action_checked=Mock(),
@@ -2924,7 +3108,9 @@ class TestSelectLanguage:
             Mock(side_effect=RuntimeError("locale unavailable")),
         )
         save_saved_language = Mock()
-        monkeypatch.setattr(desktop_module, "save_saved_language", save_saved_language)
+        monkeypatch.setattr(
+            desktop_module.DesktopConfig, "save_saved_language", save_saved_language
+        )
 
         window = SimpleNamespace(
             settings_path=Path("/tmp/settings.ini"),
@@ -2963,7 +3149,7 @@ class TestChangelogPath:
         monkeypatch.setattr(sys, "_MEIPASS", str(bundled_dir), raising=False)
         monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
 
-        assert changelog_path() == bundled_changelog
+        assert DesktopResources.changelog_path() == bundled_changelog
 
     def test_source_changelog_is_used_when_bundled_changelog_is_missing(
         self, monkeypatch, tmp_path
@@ -2981,7 +3167,7 @@ class TestChangelogPath:
         monkeypatch.setattr(sys, "_MEIPASS", str(bundled_dir), raising=False)
         monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
 
-        assert changelog_path() == source_changelog
+        assert DesktopResources.changelog_path() == source_changelog
 
     def test_empty_meipass_location_is_ignored(self, monkeypatch, tmp_path):
         source_dir = (
@@ -2994,7 +3180,7 @@ class TestChangelogPath:
         monkeypatch.setattr(sys, "_MEIPASS", "", raising=False)
         monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
 
-        assert changelog_path() == source_changelog
+        assert DesktopResources.changelog_path() == source_changelog
 
     def test_changelog_directory_is_not_treated_as_a_file(self, monkeypatch, tmp_path):
         bundled_dir = tmp_path / "bundle"
@@ -3008,7 +3194,7 @@ class TestChangelogPath:
         monkeypatch.setattr(sys, "_MEIPASS", str(bundled_dir), raising=False)
         monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
 
-        assert changelog_path() is None
+        assert DesktopResources.changelog_path() is None
 
     def test_missing_bundled_and_source_changelogs_return_none(
         self, monkeypatch, tmp_path
@@ -3021,4 +3207,4 @@ class TestChangelogPath:
         monkeypatch.setattr(sys, "_MEIPASS", None, raising=False)
         monkeypatch.setattr(desktop_module, "__file__", str(source_dir / "desktop.py"))
 
-        assert changelog_path() is None
+        assert DesktopResources.changelog_path() is None

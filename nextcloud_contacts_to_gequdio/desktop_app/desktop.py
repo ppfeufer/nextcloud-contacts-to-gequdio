@@ -69,466 +69,474 @@ if TYPE_CHECKING:  # pragma: no cover
     from PySide6.QtGui import QAction
 
 
-def desktop_config_dir() -> Path:
+class DesktopConfig:
     """
-    Get the path to the desktop configuration directory.
-
-    :return: The path to the desktop configuration directory.
+    Manage desktop configuration paths and settings.
     """
 
-    if sys.platform == "win32":
-        base = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
-    elif sys.platform == "darwin":
-        base = Path.home() / "Library" / "Application Support"
-    else:
-        base = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+    @staticmethod
+    def config_dir() -> Path:
+        """
+        Get the path to the desktop configuration directory.
 
-    return base / "nextcloud-contacts-to-gequdio"
+        :return: The path to the desktop configuration directory.
+        """
 
+        if sys.platform == "win32":
+            base = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
+        elif sys.platform == "darwin":
+            base = Path.home() / "Library" / "Application Support"
+        else:
+            base = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
 
-def read_saved_language(settings_path: Path) -> str:
-    """
-    Read the persisted desktop language from the settings INI.
+        return base / "nextcloud-contacts-to-gequdio"
 
-    :param settings_path: Settings INI path.
-    :return: Locale identifier or "en".
-    """
+    @staticmethod
+    def read_saved_language(settings_path: Path) -> str:
+        """
+        Read the persisted desktop language from the settings INI.
 
-    if not settings_path.is_file():
-        return "en"
+        :param settings_path: Settings INI path.
+        :return: Locale identifier or "en".
+        """
 
-    config = configparser.ConfigParser()
-    config.read(settings_path, encoding="utf-8")
+        if not settings_path.is_file():
+            return "en"
 
-    if "desktop" in config:
-        locale_name = config["desktop"].get("language", "").strip()
-
-        if locale_name:
-            return locale_name
-
-    return "en"
-
-
-def save_saved_language(settings_path: Path, locale_name: str) -> None:
-    """
-    Persist the selected desktop language in the settings INI.
-
-    :param settings_path: Settings INI path.
-    :param locale_name: Locale identifier.
-    :return: None
-    """
-
-    config = configparser.ConfigParser()
-
-    if settings_path.is_file():
+        config = configparser.ConfigParser()
         config.read(settings_path, encoding="utf-8")
 
-    if "desktop" not in config:
-        config["desktop"] = {}
+        if "desktop" in config:
+            locale_name = config["desktop"].get("language", "").strip()
 
-    config["desktop"]["language"] = locale_name
-    settings_path.parent.mkdir(parents=True, exist_ok=True)
+            if locale_name:
+                return locale_name
 
-    with settings_path.open("w", encoding="utf-8") as settings_file:
-        config.write(settings_file)
+        return "en"
+
+    @staticmethod
+    def save_saved_language(settings_path: Path, locale_name: str) -> None:
+        """
+        Persist the selected desktop language in the settings INI.
+
+        :param settings_path: Settings INI path.
+        :param locale_name: Locale identifier.
+        :return: None
+        """
+
+        config = configparser.ConfigParser()
+
+        if settings_path.is_file():
+            config.read(settings_path, encoding="utf-8")
+
+        if "desktop" not in config:
+            config["desktop"] = {}
+
+        config["desktop"]["language"] = locale_name
+        settings_path.parent.mkdir(parents=True, exist_ok=True)
+
+        with settings_path.open("w", encoding="utf-8") as settings_file:
+            config.write(settings_file)
 
 
-def locale_flag_path(locale_name: str) -> Path | None:
+class DesktopResources:
     """
-    Locate a local SVG or PNG flag icon for a locale.
-
-    :param locale_name: Locale identifier.
-    :return: Flag path or None.
+    Manage desktop resources such as icons, flags, and changelog.
     """
 
-    territory = locale_territory(locale_name)
+    @staticmethod
+    def locale_flag_path(locale_name: str) -> Path | None:
+        """
+        Locate a local SVG or PNG flag icon for a locale.
 
-    if not territory:
-        return None
+        :param locale_name: Locale identifier.
+        :return: Flag path or None.
+        """
 
-    bundled_dir = getattr(sys, "_MEIPASS", None)
-    normalized_locale = locale_name.replace("-", "_")
-    candidates = []
+        territory = locale_territory(locale_name)
 
-    if bundled_dir:
-        candidates.append(
-            Path(bundled_dir)
-            / "nextcloud_contacts_to_gequdio"
-            / "desktop_app"
-            / "resources"
-            / "flags"
-            / f"{normalized_locale}.svg"
-        )
+        if not territory:
+            return None
 
-    candidates.append(
-        Path(__file__).resolve().parent
-        / "resources"
-        / "flags"
-        / f"{normalized_locale}.svg"
-    )
-
-    for candidate in candidates:
-        if candidate.is_file():
-            return candidate
-
-    base_locale = normalized_locale.split("_")[0].lower()
-    fallback_names = (territory.lower(), base_locale)
-
-    for flag_name in fallback_names:
-        fallback_candidates = []
+        bundled_dir = getattr(sys, "_MEIPASS", None)
+        normalized_locale = locale_name.replace("-", "_")
+        candidates = []
 
         if bundled_dir:
-            fallback_candidates.append(
+            candidates.append(
                 Path(bundled_dir)
                 / "nextcloud_contacts_to_gequdio"
                 / "desktop_app"
                 / "resources"
                 / "flags"
-                / f"{flag_name}.svg"
+                / f"{normalized_locale}.svg"
             )
 
-        fallback_candidates.append(
-            Path(__file__).resolve().parent / "resources" / "flags" / f"{flag_name}.svg"
+        candidates.append(
+            Path(__file__).resolve().parent
+            / "resources"
+            / "flags"
+            / f"{normalized_locale}.svg"
         )
 
-        for candidate in fallback_candidates:
+        for candidate in candidates:
             if candidate.is_file():
                 return candidate
 
-    return None
+        base_locale = normalized_locale.split("_")[0].lower()
+        fallback_names = (territory.lower(), base_locale)
 
+        for flag_name in fallback_names:
+            fallback_candidates = []
 
-def application_icon() -> QIcon:
-    """
-    Get the application icon as a QIcon.
+            if bundled_dir:
+                fallback_candidates.append(
+                    Path(bundled_dir)
+                    / "nextcloud_contacts_to_gequdio"
+                    / "desktop_app"
+                    / "resources"
+                    / "flags"
+                    / f"{flag_name}.svg"
+                )
 
-    :return: The application icon as a QIcon.
-    """
+            fallback_candidates.append(
+                Path(__file__).resolve().parent
+                / "resources"
+                / "flags"
+                / f"{flag_name}.svg"
+            )
 
-    candidates = []
-    bundled_dir = getattr(sys, "_MEIPASS", None)
-
-    if bundled_dir:
-        candidates.append(
-            Path(bundled_dir)
-            / "nextcloud_contacts_to_gequdio"
-            / "desktop_app"
-            / "resources"
-            / "appicon.png"
-        )
-
-    candidates.append(Path(__file__).resolve().parent / "resources" / "appicon.png")
-
-    for candidate in candidates:
-        if candidate.is_file():
-            return QIcon(str(candidate))
-
-    return QIcon()
-
-
-def select_output_file(  # pylint: disable=too-many-return-statements
-    parent: QMainWindow,
-) -> str | None:
-    """
-    Open a file dialog to select the output file.
-
-    :param parent: The parent QMainWindow for the file dialog.
-    :return: The selected file path or None if canceled.
-    """
-
-    default_path = str(Path.home() / "gequdio.xml")
-
-    if sys.platform == "win32":
-
-        class OPENFILENAMEW(
-            ctypes.Structure
-        ):  # pylint: disable=too-many-instance-attributes
-            """
-            Structure for the Windows OPENFILENAMEW dialog.
-            """
-
-            _fields_ = [
-                ("lStructSize", ctypes.wintypes.DWORD),  # pylint: disable=invalid-name
-                ("hwndOwner", ctypes.wintypes.HWND),  # pylint: disable=invalid-name
-                ("hInstance", ctypes.wintypes.HANDLE),  # pylint: disable=invalid-name
-                (
-                    "lpstrFilter",  # pylint: disable=invalid-name
-                    ctypes.wintypes.LPCWSTR,
-                ),
-                (
-                    "lpstrCustomFilter",  # pylint: disable=invalid-name
-                    ctypes.wintypes.LPWSTR,
-                ),
-                (
-                    "nMaxCustFilter",  # pylint: disable=invalid-name
-                    ctypes.wintypes.DWORD,
-                ),
-                ("nFilterIndex", ctypes.wintypes.DWORD),  # pylint: disable=invalid-name
-                ("lpstrFile", ctypes.wintypes.LPWSTR),  # pylint: disable=invalid-name
-                ("nMaxFile", ctypes.wintypes.DWORD),  # pylint: disable=invalid-name
-                (
-                    "lpstrFileTitle",  # pylint: disable=invalid-name
-                    ctypes.wintypes.LPWSTR,
-                ),
-                (
-                    "nMaxFileTitle",  # pylint: disable=invalid-name
-                    ctypes.wintypes.DWORD,
-                ),
-                (
-                    "lpstrInitialDir",  # pylint: disable=invalid-name
-                    ctypes.wintypes.LPCWSTR,
-                ),
-                ("lpstrTitle", ctypes.wintypes.LPCWSTR),  # pylint: disable=invalid-name
-                ("Flags", ctypes.wintypes.DWORD),  # pylint: disable=invalid-name
-                ("nFileOffset", ctypes.wintypes.WORD),  # pylint: disable=invalid-name
-                (
-                    "nFileExtension",  # pylint: disable=invalid-name
-                    ctypes.wintypes.WORD,
-                ),
-                (
-                    "lpstrDefExt",  # pylint: disable=invalid-name
-                    ctypes.wintypes.LPCWSTR,
-                ),
-                ("lCustData", ctypes.wintypes.LPARAM),  # pylint: disable=invalid-name
-                ("lpfnHook", ctypes.c_void_p),  # pylint: disable=invalid-name
-                (
-                    "lpTemplateName",  # pylint: disable=invalid-name
-                    ctypes.wintypes.LPCWSTR,
-                ),
-                ("pvReserved", ctypes.c_void_p),  # pylint: disable=invalid-name
-                ("dwReserved", ctypes.wintypes.DWORD),  # pylint: disable=invalid-name
-                ("FlagsEx", ctypes.wintypes.DWORD),
-            ]
-
-        buffer = ctypes.create_unicode_buffer(default_path, 32768)
-        filter_text = (
-            _("XML files (*.xml)") + "\0*.xml\0" + _("All files (*.*)") + "\0*.*\0"
-        )
-
-        dialog = OPENFILENAMEW()
-        dialog.lStructSize = ctypes.sizeof(  # pylint: disable=invalid-name
-            OPENFILENAMEW
-        )
-        dialog.hwndOwner = 0  # pylint: disable=invalid-name
-        dialog.lpstrFilter = filter_text  # pylint: disable=invalid-name
-        dialog.nFilterIndex = 1  # pylint: disable=invalid-name
-        dialog.lpstrFile = ctypes.cast(  # pylint: disable=invalid-name
-            buffer, ctypes.wintypes.LPWSTR
-        )
-        dialog.nMaxFile = ctypes.sizeof(  # pylint: disable=invalid-name
-            buffer
-        ) // ctypes.sizeof(ctypes.c_wchar)
-        dialog.lpstrInitialDir = str(Path.home())  # pylint: disable=invalid-name
-        dialog.lpstrTitle = _("Save GEQUDIO XML")  # pylint: disable=invalid-name
-        dialog.Flags = (  # pylint: disable=invalid-name
-            0x00000002  # OFN_OVERWRITEPROMPT
-            | 0x00000800  # OFN_PATHMUSTEXIST
-            | 0x00000004  # OFN_HIDEREADONLY
-            | 0x00080000  # OFN_NOCHANGEDIR
-        )
-        dialog.lpstrDefExt = "xml"  # pylint: disable=invalid-name
-
-        commdlg = ctypes.windll.comdlg32
-        commdlg.GetSaveFileNameW.argtypes = [ctypes.POINTER(OPENFILENAMEW)]
-        commdlg.GetSaveFileNameW.restype = ctypes.wintypes.BOOL
-
-        if commdlg.GetSaveFileNameW(ctypes.byref(dialog)):
-            return buffer.value
+            for candidate in fallback_candidates:
+                if candidate.is_file():
+                    return candidate
 
         return None
 
-    if sys.platform.startswith("linux"):
-        zenity = shutil.which("zenity")
+    @staticmethod
+    def application_icon() -> QIcon:
+        """
+        Get the application icon as a QIcon.
 
-        if zenity:
-            result = subprocess.run(
-                [
-                    zenity,
-                    "--file-selection",
-                    "--save",
-                    "--confirm-overwrite",
-                    "--title=" + _("Save GEQUDIO XML"),
-                    "--filename=" + default_path,
-                    "--file-filter=" + _("XML files") + " | *.xml",
-                    "--file-filter=" + _("All files") + " | *.*",
-                ],
-                capture_output=True,
-                text=True,
-                check=False,
+        :return: The application icon as a QIcon.
+        """
+
+        candidates = []
+        bundled_dir = getattr(sys, "_MEIPASS", None)
+
+        if bundled_dir:
+            candidates.append(
+                Path(bundled_dir)
+                / "nextcloud_contacts_to_gequdio"
+                / "desktop_app"
+                / "resources"
+                / "appicon.png"
             )
 
-            if result.returncode == 0:
-                return result.stdout.strip() or None
+        candidates.append(Path(__file__).resolve().parent / "resources" / "appicon.png")
+
+        for candidate in candidates:
+            if candidate.is_file():
+                return QIcon(str(candidate))
+
+        return QIcon()
+
+    @staticmethod
+    def changelog_path() -> Path | None:
+        """
+        Locate CHANGELOG.md in source or frozen desktop builds.
+
+        :return: Path to CHANGELOG.md or None.
+        """
+
+        candidates = []
+        bundled_dir = getattr(sys, "_MEIPASS", None)
+
+        if bundled_dir:
+            candidates.append(Path(bundled_dir) / "CHANGELOG.md")
+
+        candidates.append(Path(__file__).resolve().parents[2] / "CHANGELOG.md")
+
+        for candidate in candidates:
+            if candidate.is_file():
+                return candidate
+
+        return None
+
+    @staticmethod
+    def latest_changelog() -> tuple[str, list[tuple[str, list[str]]]]:
+        """
+        Read the latest version section from CHANGELOG.md.
+
+        :return: Tuple of release date and categorized release notes.
+        """
+
+        path = DesktopResources.changelog_path()
+
+        if path is None:
+            return ("", [])
+
+        return ChangelogParser().latest_release(path, __version__)
+
+
+class DesktopDialogs:
+    """
+    Manage desktop dialogs and windows.
+    """
+
+    @staticmethod
+    def select_output_file(  # pylint: disable=too-many-return-statements
+        parent: QMainWindow,
+    ) -> str | None:
+        """
+        Open a file dialog to select the output file.
+
+        :param parent: The parent QMainWindow for the file dialog.
+        :return: The selected file path or None if canceled.
+        """
+
+        default_path = str(Path.home() / "gequdio.xml")
+
+        if sys.platform == "win32":
+
+            class OPENFILENAMEW(  # pylint: disable=too-many-instance-attributes
+                ctypes.Structure
+            ):
+                """
+                Structure for the Windows OPENFILENAMEW dialog.
+                """
+
+                _fields_ = [
+                    ("lStructSize", ctypes.wintypes.DWORD),
+                    ("hwndOwner", ctypes.wintypes.HWND),
+                    ("hInstance", ctypes.wintypes.HANDLE),
+                    ("lpstrFilter", ctypes.wintypes.LPCWSTR),
+                    ("lpstrCustomFilter", ctypes.wintypes.LPWSTR),
+                    ("nMaxCustFilter", ctypes.wintypes.DWORD),
+                    ("nFilterIndex", ctypes.wintypes.DWORD),
+                    ("lpstrFile", ctypes.wintypes.LPWSTR),
+                    ("nMaxFile", ctypes.wintypes.DWORD),
+                    ("lpstrFileTitle", ctypes.wintypes.LPWSTR),
+                    ("nMaxFileTitle", ctypes.wintypes.DWORD),
+                    ("lpstrInitialDir", ctypes.wintypes.LPCWSTR),
+                    ("lpstrTitle", ctypes.wintypes.LPCWSTR),
+                    ("Flags", ctypes.wintypes.DWORD),
+                    ("nFileOffset", ctypes.wintypes.WORD),
+                    ("nFileExtension", ctypes.wintypes.WORD),
+                    ("lpstrDefExt", ctypes.wintypes.LPCWSTR),
+                    ("lCustData", ctypes.wintypes.LPARAM),
+                    ("lpfnHook", ctypes.c_void_p),
+                    ("lpTemplateName", ctypes.wintypes.LPCWSTR),
+                    ("pvReserved", ctypes.c_void_p),
+                    ("dwReserved", ctypes.wintypes.DWORD),
+                    ("FlagsEx", ctypes.wintypes.DWORD),
+                ]
+
+            buffer = ctypes.create_unicode_buffer(default_path, 32768)
+
+            filter_text = (
+                _("XML files (*.xml)")
+                + "\x00*.xml\x00"
+                + _("All files (*.*)")
+                + "\x00*.*\x00"
+            )
+
+            dialog = OPENFILENAMEW()
+            dialog.lStructSize = ctypes.sizeof(  # pylint: disable=invalid-name
+                OPENFILENAMEW
+            )
+            dialog.hwndOwner = 0  # pylint: disable=invalid-name
+            dialog.lpstrFilter = filter_text  # pylint: disable=invalid-name
+            dialog.nFilterIndex = 1  # pylint: disable=invalid-name
+            dialog.lpstrFile = ctypes.cast(  # pylint: disable=invalid-name
+                buffer, ctypes.wintypes.LPWSTR
+            )
+            dialog.nMaxFile = ctypes.sizeof(  # pylint: disable=invalid-name
+                buffer
+            ) // ctypes.sizeof(ctypes.c_wchar)
+            dialog.lpstrInitialDir = str(Path.home())  # pylint: disable=invalid-name
+            dialog.lpstrTitle = _("Save GEQUDIO XML")  # pylint: disable=invalid-name
+            dialog.Flags = 2 | 2048 | 4 | 524288  # pylint: disable=invalid-name
+            dialog.lpstrDefExt = "xml"  # pylint: disable=invalid-name
+
+            commdlg = ctypes.windll.comdlg32
+            commdlg.GetSaveFileNameW.argtypes = [ctypes.POINTER(OPENFILENAMEW)]
+            commdlg.GetSaveFileNameW.restype = ctypes.wintypes.BOOL
+
+            if commdlg.GetSaveFileNameW(ctypes.byref(dialog)):
+                return buffer.value
 
             return None
 
-        kdialog = shutil.which("kdialog")
+        if sys.platform.startswith("linux"):
+            zenity = shutil.which("zenity")
 
-        if kdialog:
-            result = subprocess.run(
-                [
-                    kdialog,
-                    "--getsavefilename",
-                    default_path,
-                    "*.xml|XML files",
-                    "*.*|All files",
-                    "--title",
-                    _("Save GEQUDIO XML"),
-                ],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+            if zenity:
+                result = subprocess.run(
+                    [
+                        zenity,
+                        "--file-selection",
+                        "--save",
+                        "--confirm-overwrite",
+                        "--title=" + _("Save GEQUDIO XML"),
+                        "--filename=" + default_path,
+                        "--file-filter=" + _("XML files") + " | *.xml",
+                        "--file-filter=" + _("All files") + " | *.*",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
 
-            if result.returncode == 0:
-                return result.stdout.strip() or None
+                if result.returncode == 0:
+                    return result.stdout.strip() or None
 
-            return None
+                return None
 
-    output_path, _selected_filter = QFileDialog.getSaveFileName(
-        parent,
-        _("Save GEQUDIO XML"),
-        default_path,
-        _("XML files (*.xml)") + ";;" + _("All files (*.*)"),
-        options=QFileDialog.Option(0),
-    )
+            kdialog = shutil.which("kdialog")
 
-    return output_path or None
+            if kdialog:
+                result = subprocess.run(
+                    [
+                        kdialog,
+                        "--getsavefilename",
+                        default_path,
+                        "*.xml|XML files",
+                        "*.*|All files",
+                        "--title",
+                        _("Save GEQUDIO XML"),
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
 
+                if result.returncode == 0:
+                    return result.stdout.strip() or None
 
-def changelog_path() -> Path | None:
-    """
-    Locate CHANGELOG.md in source or frozen desktop builds.
+                return None
 
-    :return: Path to CHANGELOG.md or None.
-    """
-
-    candidates = []
-    bundled_dir = getattr(sys, "_MEIPASS", None)
-
-    if bundled_dir:
-        candidates.append(Path(bundled_dir) / "CHANGELOG.md")
-
-    candidates.append(Path(__file__).resolve().parents[2] / "CHANGELOG.md")
-
-    for candidate in candidates:
-        if candidate.is_file():
-            return candidate
-
-    return None
-
-
-def latest_changelog() -> tuple[str, list[tuple[str, list[str]]]]:
-    """
-    Read the latest version section from CHANGELOG.md.
-
-    :return: Tuple of release date and categorized release notes.
-    """
-
-    path = changelog_path()
-
-    if path is None:
-        return "", []
-
-    return ChangelogParser().latest_release(path, __version__)
-
-
-def configure_fixed_size_window(window: QWidget, window_type: Qt.WindowType) -> None:
-    """
-    Configure a window with a fixed title-bar style and static size.
-
-    :param window: Window or dialog to configure.
-    :param window_type: Base Qt window type.
-    :return: None
-    """
-
-    window.setWindowFlags(
-        window_type
-        | Qt.WindowType.WindowTitleHint
-        | Qt.WindowType.WindowCloseButtonHint
-        | Qt.WindowType.WindowSystemMenuHint
-        | Qt.WindowType.MSWindowsFixedSizeDialogHint
-    )
-    window.setMinimumSize(window.size())
-    window.setMaximumSize(window.size())
-
-
-def show_about_dialog(parent: QMainWindow) -> None:  # pylint: disable=too-many-locals
-    """
-    Show the application About dialog.
-
-    :param parent: Parent main window.
-    :return: None
-    """
-
-    dialog = QDialog(parent)
-    dialog.setWindowTitle(_("About Nextcloud Contacts to GEQUDIO"))
-    dialog.setWindowIcon(application_icon())
-    dialog.setMinimumWidth(620)
-    dialog.setMinimumHeight(520)
-
-    layout = QVBoxLayout(dialog)
-
-    header = QHBoxLayout()
-    logo = QLabel()
-    logo.setPixmap(application_icon().pixmap(96, 96))
-    header.addWidget(logo)
-
-    title = QLabel(
-        f"<b>{_('Nextcloud Contacts to GEQUDIO')}</b><br>"
-        f"{_('Version')} {html.escape(__version__)}"
-    )
-    title.setTextFormat(Qt.TextFormat.RichText)
-    title.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-    header.addWidget(title)
-    header.addStretch()
-    layout.addLayout(header)
-
-    release_date, sections = latest_changelog()
-    changelog_url = f"{__github_repo__.rstrip('/')}/blob/master/CHANGELOG.md"
-    changelog_html = ""
-
-    if sections:
-        heading = f"<b>What&apos;s New in Version {html.escape(__version__)}"
-
-        if release_date:
-            heading += f" ({html.escape(release_date)})"
-
-        heading += "</b>"
-        changelog_html = f"<p>{heading}</p>"
-
-        for section_name, notes in sections:
-            changelog_html += f"<p><b>{html.escape(section_name)}</b></p><ul>"
-
-            for note in notes:
-                changelog_html += f"<li>{ChangelogParser().markdown_to_html(note)}</li>"
-
-            changelog_html += "</ul>"
-
-    browser = QTextBrowser()
-    browser.setOpenExternalLinks(True)
-    browser.setHtml(
-        "<p>"
-        + _(
-            "Convert your Nextcloud Contacts to an XML file that your GEQUDIO phone can read."
+        output_path, _selected_filter = QFileDialog.getSaveFileName(
+            parent,
+            _("Save GEQUDIO XML"),
+            default_path,
+            _("XML files (*.xml)") + ";;" + _("All files (*.*)"),
+            options=QFileDialog.Option(0),
         )
-        + "</p>"
-        + f"<p><b>{_('Author')}:</b> Peter Pfeufer<br>"
-        + f"<b>{_('License')}:</b> GPL-3.0-or-later<br>"
-        + f'<a href="{html.escape(__github_repo__, quote=True)}">{_("GitHub Repository")}</a> '
-        + f'| <a href="{html.escape(changelog_url, quote=True)}">{_("Full Changelog")}</a> '
-        + f'| <a href="{html.escape(__weblate_url__, quote=True)}">{_("Translation")}</a> '
-        + f'| <a href="https://ko-fi.com/ppfeufer">{_("Buy Me a Coffee!")}</a></p>'
-        + changelog_html
-    )
-    layout.addWidget(browser)
 
-    close_button = QPushButton(_("Close"))
-    close_button.clicked.connect(dialog.accept)
-    layout.addWidget(close_button)
-    dialog.adjustSize()
-    configure_fixed_size_window(dialog, Qt.WindowType.Dialog)
-    dialog.exec()
+        return output_path or None
+
+    @staticmethod
+    def configure_fixed_size_window(
+        window: QWidget, window_type: Qt.WindowType
+    ) -> None:
+        """
+        Configure a window with a fixed title-bar style and static size.
+
+        :param window: Window or dialog to configure.
+        :param window_type: Base Qt window type.
+        :return: None
+        """
+
+        window.setWindowFlags(
+            window_type
+            | Qt.WindowType.WindowTitleHint
+            | Qt.WindowType.WindowCloseButtonHint
+            | Qt.WindowType.WindowSystemMenuHint
+            | Qt.WindowType.MSWindowsFixedSizeDialogHint
+        )
+        window.setMinimumSize(window.size())
+        window.setMaximumSize(window.size())
+
+    @staticmethod
+    def show_about_dialog(  # pylint: disable=too-many-locals
+        parent: QMainWindow,
+    ) -> None:
+        """
+        Show the application About dialog.
+
+        :param parent: Parent main window.
+        :return: None
+        """
+
+        dialog = QDialog(parent)
+        dialog.setWindowTitle(_("About Nextcloud Contacts to GEQUDIO"))
+        dialog.setWindowIcon(DesktopResources.application_icon())
+        dialog.setMinimumWidth(620)
+        dialog.setMinimumHeight(520)
+
+        layout = QVBoxLayout(dialog)
+
+        header = QHBoxLayout()
+
+        logo = QLabel()
+        logo.setPixmap(DesktopResources.application_icon().pixmap(96, 96))
+
+        header.addWidget(logo)
+
+        title = QLabel(
+            f"<b>{_('Nextcloud Contacts to GEQUDIO')}</b><br>{_('Version')} {html.escape(__version__)}"
+        )
+        title.setTextFormat(Qt.TextFormat.RichText)
+        title.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+
+        header.addWidget(title)
+        header.addStretch()
+
+        layout.addLayout(header)
+
+        release_date, sections = DesktopResources.latest_changelog()
+
+        changelog_url = f"{__github_repo__.rstrip('/')}/blob/master/CHANGELOG.md"
+        changelog_html = ""
+
+        if sections:
+            heading = f"<b>What&apos;s New in Version {html.escape(__version__)}"
+
+            if release_date:
+                heading += f" ({html.escape(release_date)})"
+
+            heading += "</b>"
+            changelog_html = f"<p>{heading}</p>"
+
+            for section_name, notes in sections:
+                changelog_html += f"<p><b>{html.escape(section_name)}</b></p><ul>"
+
+                for note in notes:
+                    changelog_html += (
+                        f"<li>{ChangelogParser().markdown_to_html(note)}</li>"
+                    )
+
+                changelog_html += "</ul>"
+
+        browser = QTextBrowser()
+        browser.setOpenExternalLinks(True)
+        browser.setHtml(
+            "<p>"
+            + _(
+                "Convert your Nextcloud Contacts to an XML file that your GEQUDIO phone can read."
+            )
+            + "</p>"
+            + f"<p><b>{_('Author')}:</b> Peter Pfeufer<br>"
+            + f"<b>{_('License')}:</b> GPL-3.0-or-later<br>"
+            + f"""<a href="{html.escape(__github_repo__, quote=True)}">{_('GitHub Repository')}</a> """
+            + f"""| <a href="{html.escape(changelog_url, quote=True)}">{_('Full Changelog')}</a> """
+            + f"""| <a href="{html.escape(__weblate_url__, quote=True)}">{_('Translation')}</a> """
+            + f"""| <a href="https://ko-fi.com/ppfeufer">{_('Buy Me a Coffee!')}</a></p>"""
+            + changelog_html
+        )
+
+        layout.addWidget(browser)
+
+        close_button = QPushButton(_("Close"))
+        close_button.clicked.connect(dialog.accept)
+
+        layout.addWidget(close_button)
+
+        dialog.adjustSize()
+
+        DesktopDialogs.configure_fixed_size_window(dialog, Qt.WindowType.Dialog)
+
+        dialog.exec()
 
 
 class ExportWorker(QThread):
@@ -589,9 +597,9 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         super().__init__()
 
         self.setWindowTitle(_("Nextcloud Contacts to GEQUDIO"))
-        self.setWindowIcon(application_icon())
+        self.setWindowIcon(DesktopResources.application_icon())
 
-        self.config_dir = desktop_config_dir()
+        self.config_dir = DesktopConfig.config_dir()
         self.config_dir.mkdir(parents=True, exist_ok=True)
         self.settings_path = self.config_dir / "settings.ini"
         self.worker = None
@@ -607,11 +615,14 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         self.url.textChanged.connect(self._update_nextcloud_url_notice)
         self.load_settings()
         self.adjustSize()  # Adjusting the size of the application window to fit the content
+
         fixed_geometry = self.frameGeometry()
         fixed_geometry.setWidth(round(fixed_geometry.height() * 16 / 9))
+
         self.setGeometry(fixed_geometry)
         self._fixed_geometry = self.frameGeometry()
-        configure_fixed_size_window(self, Qt.WindowType.Window)
+
+        DesktopDialogs.configure_fixed_size_window(self, Qt.WindowType.Window)
 
     def showFullScreen(self) -> None:  # pylint: disable=invalid-name
         """
@@ -818,7 +829,7 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         help_menu = QMenu("&" + _("Help"), menu_bar)
         about_action = help_menu.addAction(_("About…"))
         about_action.triggered.connect(
-            lambda: (help_menu.close(), show_about_dialog(self))
+            lambda: (help_menu.close(), DesktopDialogs.show_about_dialog(self))
         )
 
         self.about_action = about_action
@@ -850,7 +861,9 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         self.language_button = language_button
         self.help_menu = help_menu
         self.help_button = help_button
-        self.set_language_action_checked(read_saved_language(self.settings_path))
+        self.set_language_action_checked(
+            DesktopConfig.read_saved_language(self.settings_path)
+        )
 
     def _create_language_action(
         self, menu: QMenu, locale_name: str, label: str
@@ -873,7 +886,7 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
             )
         )
 
-        flag_path = locale_flag_path(locale_name)
+        flag_path = DesktopResources.locale_flag_path(locale_name)
 
         if flag_path is not None:
             action.setIcon(QIcon(str(flag_path)))
@@ -928,7 +941,7 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         _ = translation.gettext
         _n = translation.ngettext
 
-        save_saved_language(self.settings_path, locale_name)
+        DesktopConfig.save_saved_language(self.settings_path, locale_name)
 
         self.set_language_action_checked(locale_name)
 
@@ -1036,7 +1049,7 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         if not self.save_settings():
             return
 
-        output_path = select_output_file(self)
+        output_path = DesktopDialogs.select_output_file(self)
 
         if not output_path:
             self.status.setText(_("XML export cancelled."))
@@ -1099,8 +1112,8 @@ def main() -> None:
     """
 
     app = QApplication(sys.argv)
-    startup_settings_path = desktop_config_dir() / "settings.ini"
-    saved_language = read_saved_language(startup_settings_path)
+    startup_settings_path = DesktopConfig.config_dir() / "settings.ini"
+    saved_language = DesktopConfig.read_saved_language(startup_settings_path)
 
     global TRANSLATION, _, _n  # pylint: disable=global-statement
 
@@ -1110,7 +1123,7 @@ def main() -> None:
 
     app.setApplicationName("Nextcloud Contacts to GEQUDIO")
     app.setDesktopFileName("nextcloud-contacts-to-gequdio")
-    app.setWindowIcon(application_icon())
+    app.setWindowIcon(DesktopResources.application_icon())
 
     window = MainWindow()
     window.show()
