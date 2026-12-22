@@ -21,6 +21,7 @@ from nextcloud_contacts_to_gequdio.desktop_app.desktop import (
     MainWindow,
     application_icon,
     changelog_path,
+    configure_fixed_size_window,
     desktop_config_dir,
     latest_changelog,
     locale_flag_path,
@@ -2619,6 +2620,129 @@ class TestShowClampedMenu:
 
         position.setX.assert_called_once_with(350)
         menu.exec.assert_called_once_with(position)
+
+
+class TestConfigureFixedSizeWindow:
+    """
+    Test cases for fixed-size window configuration.
+    """
+
+    def test_regular_window_rejects_resize_requests(self, qapplication):
+        """
+        A regular window remains at its assigned size when resize is requested.
+
+        :param qapplication:
+        :return:
+        """
+
+        window = desktop_module.QWidget()
+        window.resize(640, 480)
+
+        configure_fixed_size_window(window, desktop_module.Qt.WindowType.Window)
+
+        window.resize(800, 600)
+
+        assert window.size().width() == 640
+        assert window.size().height() == 480
+
+    def test_dialog_rejects_resize_requests(self, qapplication):
+        """
+        A dialog remains at its assigned size when resize is requested.
+
+        :param qapplication:
+        :return:
+        """
+
+        dialog = desktop_module.QDialog()
+        dialog.resize(620, 520)
+
+        configure_fixed_size_window(dialog, desktop_module.Qt.WindowType.Dialog)
+
+        dialog.resize(900, 700)
+
+        assert dialog.size().width() == 620
+        assert dialog.size().height() == 520
+
+    def test_minimum_and_maximum_sizes_match_the_current_size(self, qapplication):
+        """
+        The window has one exact allowed size after configuration.
+
+        :param qapplication:
+        :return:
+        """
+
+        window = desktop_module.QWidget()
+        window.resize(360, 240)
+
+        configure_fixed_size_window(window, desktop_module.Qt.WindowType.Window)
+
+        assert window.minimumSize() == window.maximumSize()
+        assert window.minimumSize() == window.size()
+
+    def test_reconfiguration_keeps_the_fixed_size(self, qapplication):
+        """
+        Applying configuration again keeps the already fixed window size unchanged.
+
+        :param qapplication:
+        :return:
+        """
+
+        window = desktop_module.QWidget()
+        window.resize(320, 180)
+        configure_fixed_size_window(window, desktop_module.Qt.WindowType.Window)
+
+        window.resize(450, 300)
+
+        configure_fixed_size_window(window, desktop_module.Qt.WindowType.Window)
+
+        assert window.size().width() == 320
+        assert window.size().height() == 180
+
+    def test_small_window_keeps_a_fixed_single_pixel_size(self, qapplication):
+        """
+        Even a very small window retains its exact size instead of expanding.
+
+        :param qapplication:
+        :return:
+        """
+
+        window = desktop_module.QWidget()
+        window.resize(1, 1)
+
+        configure_fixed_size_window(window, desktop_module.Qt.WindowType.Window)
+
+        window.resize(100, 100)
+
+        assert window.size().width() == 1
+        assert window.size().height() == 1
+
+    @pytest.mark.parametrize(
+        "window_type",
+        [
+            desktop_module.Qt.WindowType.Window,
+            desktop_module.Qt.WindowType.Dialog,
+        ],
+    )
+    def test_fixed_window_types_keep_their_original_size(
+        self, qapplication, window_type
+    ):
+        """
+        Both regular and dialog window types remain fixed at their original size.
+
+        :param qapplication:
+        :param window_type:
+        :return:
+        """
+
+        window = desktop_module.QWidget()
+        window.resize(400, 225)
+
+        configure_fixed_size_window(window, window_type)
+
+        window.resize(1200, 675)
+
+        assert window.size().width() == 400
+        assert window.size().height() == 225
 
 
 class TestRetranslateUI:

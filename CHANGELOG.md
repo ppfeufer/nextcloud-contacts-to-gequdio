@@ -47,6 +47,10 @@ Section Order:
 
 - Markdown parser for the changelog to display it in the desktop applications info window
 
+### Fixed
+
+- Prevent the info window from being resized
+
 ## [4.0.0-alpha.4] - 2026-12-22
 
 ### Added
