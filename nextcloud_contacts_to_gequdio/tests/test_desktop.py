@@ -1216,7 +1216,9 @@ class TestMainWindow:
         monkeypatch.setattr(
             desktop_module, "application_icon", lambda: desktop_module.QIcon()
         )
-        monkeypatch.setattr(desktop_module, "available_languages", lambda: [])
+        monkeypatch.setattr(
+            desktop_module.I18n, "available_languages", lambda _self: []
+        )
 
         window = MainWindow()
 
@@ -1537,7 +1539,7 @@ class TestMainWindow:
             Mock(return_value="en"),
         )
         monkeypatch.setattr(
-            desktop_module,
+            desktop_module.I18n,
             "install_language",
             Mock(
                 return_value=Mock(
@@ -2809,7 +2811,7 @@ class TestSelectLanguage:
         install_language = Mock(return_value=translation)
         save_saved_language = Mock()
 
-        monkeypatch.setattr(desktop_module, "install_language", install_language)
+        monkeypatch.setattr(desktop_module.I18n, "install_language", install_language)
         monkeypatch.setattr(desktop_module, "save_saved_language", save_saved_language)
 
         window = SimpleNamespace(
@@ -2841,7 +2843,7 @@ class TestSelectLanguage:
 
         install_language = Mock(return_value=translation)
         save_saved_language = Mock()
-        monkeypatch.setattr(desktop_module, "install_language", install_language)
+        monkeypatch.setattr(desktop_module.I18n, "install_language", install_language)
         monkeypatch.setattr(desktop_module, "save_saved_language", save_saved_language)
 
         window = SimpleNamespace(
@@ -2870,7 +2872,7 @@ class TestSelectLanguage:
         translation.ngettext = lambda singular, plural, count: plural
 
         monkeypatch.setattr(
-            desktop_module,
+            desktop_module.I18n,
             "install_language",
             Mock(return_value=translation),
         )
@@ -2895,7 +2897,7 @@ class TestSelectLanguage:
         translation.gettext = lambda message: message
         translation.ngettext = lambda singular, plural, count: singular
         monkeypatch.setattr(
-            desktop_module,
+            desktop_module.I18n,
             "install_language",
             Mock(return_value=translation),
         )
@@ -2917,7 +2919,7 @@ class TestSelectLanguage:
         """
 
         monkeypatch.setattr(
-            desktop_module,
+            desktop_module.I18n,
             "install_language",
             Mock(side_effect=RuntimeError("locale unavailable")),
         )

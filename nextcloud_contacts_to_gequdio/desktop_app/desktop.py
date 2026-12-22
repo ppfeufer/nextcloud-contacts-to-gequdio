@@ -16,15 +16,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 # Nextcloud Contacts to GEQUDIO
-from nextcloud_contacts_to_gequdio.desktop_app.i18n import (
-    available_languages,
-    install_language,
-    install_translation,
-    language_name,
-)
+from nextcloud_contacts_to_gequdio.desktop_app.i18n import I18n
 from nextcloud_contacts_to_gequdio.desktop_app.scripts.l10n import locale_territory
 
-TRANSLATION = install_translation()
+TRANSLATION = I18n().install_translation()
 _ = TRANSLATION.gettext  # Single string translation function
 _n = TRANSLATION.ngettext  # Plural string translation function
 
@@ -50,14 +45,14 @@ try:
         QVBoxLayout,
         QWidget,
     )
-except ImportError as exc:
+except ImportError as import_error:
     raise SystemExit(
         _(
             "Qt desktop dependencies are not installed. "
             "Install development dependencies with: "
             "pip install 'nextcloud-contacts-to-gequdio[development]'"
         )
-    ) from exc
+    ) from import_error
 
 # Nextcloud Contacts to GEQUDIO
 from nextcloud_contacts_to_gequdio import __github_repo__, __version__  # noqa: E402
@@ -164,6 +159,7 @@ def locale_flag_path(locale_name: str) -> Path | None:
             / "flags"
             / f"{normalized_locale}.svg"
         )
+
     candidates.append(
         Path(__file__).resolve().parent
         / "resources"
@@ -576,8 +572,8 @@ class ExportWorker(QThread):
             )
 
             self.finished.emit(len(contacts), str(self.output_path))
-        except Exception as exc:  # pylint: disable=broad-exception-caught
-            self.failed.emit(str(exc))
+        except Exception as export_error:  # pylint: disable=broad-exception-caught
+            self.failed.emit(str(export_error))
 
 
 class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
@@ -764,6 +760,7 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
             flags=re.IGNORECASE,
         )
         missing_scheme = bool(raw_url) and has_scheme is None
+
         self.nextcloud_url_notice.setText(
             _("Scheme missing (http or https). HTTPS will be assumed.")
             if missing_scheme
@@ -781,7 +778,7 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
         """
 
         menu_bar = self.menuBar()
-        available_locales = available_languages()
+        available_locales = I18n().available_languages()
         language_menu = None
         language_button = None
 
@@ -810,11 +807,13 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
                 action = self._create_language_action(
                     language_menu,
                     locale_name,
-                    language_name(locale_name),
+                    I18n.language_name(locale_name),
                 )
 
                 self.language_actions[locale_name] = action
-                self.language_action_labels[locale_name] = language_name(locale_name)
+                self.language_action_labels[locale_name] = I18n.language_name(
+                    locale_name
+                )
 
         help_menu = QMenu("&" + _("Help"), menu_bar)
         about_action = help_menu.addAction(_("About…"))
@@ -925,7 +924,7 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
 
         global _, _n  # pylint: disable=global-statement
 
-        translation = install_language(locale_name)
+        translation = I18n().install_language(locale_name)
         _ = translation.gettext
         _n = translation.ngettext
 
@@ -1022,8 +1021,8 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
             self.status.setText(_("Settings saved."))
 
             return True
-        except OSError as exc:
-            QMessageBox.critical(self, _("Could not save settings"), str(exc))
+        except OSError as save_error:
+            QMessageBox.critical(self, _("Could not save settings"), str(save_error))
 
             return False
 
@@ -1105,7 +1104,7 @@ def main() -> None:
 
     global TRANSLATION, _, _n  # pylint: disable=global-statement
 
-    TRANSLATION = install_language(saved_language)
+    TRANSLATION = I18n().install_language(saved_language)
     _ = TRANSLATION.gettext
     _n = TRANSLATION.ngettext
 

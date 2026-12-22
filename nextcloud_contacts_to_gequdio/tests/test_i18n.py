@@ -11,7 +11,6 @@ import pytest
 
 # Nextcloud Contacts to GEQUDIO
 from nextcloud_contacts_to_gequdio.desktop_app import i18n
-from nextcloud_contacts_to_gequdio.desktop_app.i18n import _normalize_locale
 
 
 def create_catalog(locale_directory, locale_name):
@@ -24,7 +23,10 @@ def create_catalog(locale_directory, locale_name):
     """
 
     catalog = (
-        locale_directory / locale_name / "LC_MESSAGES" / f"{i18n.GETTEXT_DOMAIN}.mo"
+        locale_directory
+        / locale_name
+        / "LC_MESSAGES"
+        / f"{i18n.I18n.GETTEXT_DOMAIN}.mo"
     )
     catalog.parent.mkdir(parents=True)
     catalog.write_bytes(b"catalog")
@@ -70,7 +72,7 @@ class TestNormalizeLocale:
         :return:
         """
 
-        assert _normalize_locale(locale_name) == expected
+        assert i18n.I18n.normalize_locale(locale_name) == expected
 
 
 class TestSystemLanguages:
@@ -93,9 +95,9 @@ class TestSystemLanguages:
         create_catalog(tmp_path, "de_DE")
         create_catalog(tmp_path, "uk_UA")
         create_catalog(tmp_path, "es_ES")
-        monkeypatch.setattr(i18n, "locale_directory", lambda: tmp_path)
+        monkeypatch.setattr(i18n.I18n, "locale_directory", lambda _self: tmp_path)
 
-        assert i18n.system_languages() == ["de_DE", "uk_UA", "es_ES"]
+        assert i18n.I18n().system_languages() == ["de_DE", "uk_UA", "es_ES"]
 
     def test_falls_back_to_the_language_catalog(self, monkeypatch, tmp_path):
         """
@@ -109,9 +111,9 @@ class TestSystemLanguages:
         clears_locale_environment(monkeypatch)
         monkeypatch.setenv("LANGUAGE", "sr_RS")
         create_catalog(tmp_path, "sr")
-        monkeypatch.setattr(i18n, "locale_directory", lambda: tmp_path)
+        monkeypatch.setattr(i18n.I18n, "locale_directory", lambda _self: tmp_path)
 
-        assert i18n.system_languages() == ["sr"]
+        assert i18n.I18n().system_languages() == ["sr"]
 
     def test_prefers_exact_regional_catalog_over_language_catalog(
         self, monkeypatch, tmp_path
@@ -128,9 +130,9 @@ class TestSystemLanguages:
         monkeypatch.setenv("LANGUAGE", "sr_RS")
         create_catalog(tmp_path, "sr_RS")
         create_catalog(tmp_path, "sr")
-        monkeypatch.setattr(i18n, "locale_directory", lambda: tmp_path)
+        monkeypatch.setattr(i18n.I18n, "locale_directory", lambda _self: tmp_path)
 
-        assert i18n.system_languages() == ["sr_RS", "sr"]
+        assert i18n.I18n().system_languages() == ["sr_RS", "sr"]
 
     def test_normalizes_language_environment_entries(self, monkeypatch, tmp_path):
         """
@@ -144,9 +146,9 @@ class TestSystemLanguages:
         clears_locale_environment(monkeypatch)
         monkeypatch.setenv("LANGUAGE", " pt-BR.UTF-8@latin : ")
         create_catalog(tmp_path, "pt_BR")
-        monkeypatch.setattr(i18n, "locale_directory", lambda: tmp_path)
+        monkeypatch.setattr(i18n.I18n, "locale_directory", lambda _self: tmp_path)
 
-        assert i18n.system_languages() == ["pt_BR"]
+        assert i18n.I18n().system_languages() == ["pt_BR"]
 
     def test_reads_locale_variables_when_language_is_unset(self, monkeypatch, tmp_path):
         """
@@ -163,9 +165,9 @@ class TestSystemLanguages:
         monkeypatch.setenv("LANG", "es_ES.UTF-8")
         create_catalog(tmp_path, "fr")
         create_catalog(tmp_path, "es")
-        monkeypatch.setattr(i18n, "locale_directory", lambda: tmp_path)
+        monkeypatch.setattr(i18n.I18n, "locale_directory", lambda _self: tmp_path)
 
-        assert i18n.system_languages() == ["fr", "es"]
+        assert i18n.I18n().system_languages() == ["fr", "es"]
 
     def test_returns_no_languages_without_a_matching_catalog(
         self, monkeypatch, tmp_path
@@ -180,9 +182,9 @@ class TestSystemLanguages:
 
         clears_locale_environment(monkeypatch)
         monkeypatch.setenv("LANGUAGE", "de_DE")
-        monkeypatch.setattr(i18n, "locale_directory", lambda: tmp_path)
+        monkeypatch.setattr(i18n.I18n, "locale_directory", lambda _self: tmp_path)
 
-        assert i18n.system_languages() == []
+        assert i18n.I18n().system_languages() == []
 
     def test_ignores_empty_environment_values(self, monkeypatch, tmp_path):
         """
@@ -195,9 +197,9 @@ class TestSystemLanguages:
 
         clears_locale_environment(monkeypatch)
         monkeypatch.setenv("LANGUAGE", ":   :")
-        monkeypatch.setattr(i18n, "locale_directory", lambda: tmp_path)
+        monkeypatch.setattr(i18n.I18n, "locale_directory", lambda _self: tmp_path)
 
-        assert i18n.system_languages() == []
+        assert i18n.I18n().system_languages() == []
 
     def test_duplicate_locale_candidates_do_not_add_duplicate_entries(
         self, monkeypatch, tmp_path
@@ -213,9 +215,9 @@ class TestSystemLanguages:
         clears_locale_environment(monkeypatch)
         monkeypatch.setenv("LANGUAGE", "de_DE:de-DE")
         create_catalog(tmp_path, "de_DE")
-        monkeypatch.setattr(i18n, "locale_directory", lambda: tmp_path)
+        monkeypatch.setattr(i18n.I18n, "locale_directory", lambda _self: tmp_path)
 
-        assert i18n.system_languages() == ["de_DE"]
+        assert i18n.I18n().system_languages() == ["de_DE"]
 
     def test_base_catalog_is_added_when_fallback_condition_is_true(
         self, monkeypatch, tmp_path
@@ -230,9 +232,11 @@ class TestSystemLanguages:
 
         clears_locale_environment(monkeypatch)
         monkeypatch.setenv("LANGUAGE", "sr_RS")
-        monkeypatch.setattr(i18n, "locale_directory", lambda: tmp_path)
+        monkeypatch.setattr(i18n.I18n, "locale_directory", lambda _self: tmp_path)
 
-        base_catalog = tmp_path / "sr" / "LC_MESSAGES" / f"{i18n.GETTEXT_DOMAIN}.mo"
+        base_catalog = (
+            tmp_path / "sr" / "LC_MESSAGES" / f"{i18n.I18n.GETTEXT_DOMAIN}.mo"
+        )
         base_catalog_checks = 0
 
         def catalog_availability(path):
@@ -244,7 +248,7 @@ class TestSystemLanguages:
 
         monkeypatch.setattr(Path, "is_file", catalog_availability)
 
-        assert i18n.system_languages() == ["sr"]
+        assert i18n.I18n().system_languages() == ["sr"]
 
 
 class TestLocaleDirectory:
@@ -270,7 +274,7 @@ class TestLocaleDirectory:
         locale_directory.mkdir(parents=True)
         monkeypatch.setattr(i18n.sys, "_MEIPASS", str(bundled), raising=False)
 
-        assert i18n.locale_directory() == locale_directory
+        assert i18n.I18n().locale_directory() == locale_directory
 
     @pytest.mark.parametrize("bundled_path_exists", [False, True])
     def test_locale_directory_falls_back_when_bundle_directory_is_unavailable(
@@ -297,7 +301,7 @@ class TestLocaleDirectory:
         source_file = tmp_path / "source" / "i18n.py"
         monkeypatch.setattr(i18n, "__file__", str(source_file))
 
-        assert i18n.locale_directory() == source_file.resolve().parent / "l10n"
+        assert i18n.I18n().locale_directory() == source_file.resolve().parent / "l10n"
 
     def test_locale_directory_falls_back_without_bundled_path(
         self, monkeypatch, tmp_path
@@ -314,7 +318,7 @@ class TestLocaleDirectory:
         source_file = tmp_path / "source" / "i18n.py"
         monkeypatch.setattr(i18n, "__file__", str(source_file))
 
-        assert i18n.locale_directory() == source_file.resolve().parent / "l10n"
+        assert i18n.I18n().locale_directory() == source_file.resolve().parent / "l10n"
 
 
 class TestAvailableLanguages:
@@ -335,9 +339,9 @@ class TestAvailableLanguages:
 
         create_catalog(tmp_path, "uk")
         create_catalog(tmp_path, "de")
-        monkeypatch.setattr(i18n, "locale_directory", lambda: tmp_path)
+        monkeypatch.setattr(i18n.I18n, "locale_directory", lambda _self: tmp_path)
 
-        assert i18n.available_languages() == ["de", "uk"]
+        assert i18n.I18n().available_languages() == ["de", "uk"]
 
     def test_available_languages_ignores_directories_without_catalogs(
         self, monkeypatch, tmp_path
@@ -353,9 +357,9 @@ class TestAvailableLanguages:
         (tmp_path / "fr").mkdir()
         (tmp_path / "de" / "LC_MESSAGES").mkdir(parents=True)
         (tmp_path / "de" / "LC_MESSAGES" / "other.mo").write_bytes(b"catalog")
-        monkeypatch.setattr(i18n, "locale_directory", lambda: tmp_path)
+        monkeypatch.setattr(i18n.I18n, "locale_directory", lambda _self: tmp_path)
 
-        assert i18n.available_languages() == []
+        assert i18n.I18n().available_languages() == []
 
     def test_available_languages_ignores_catalog_files_outside_locale_directories(
         self, monkeypatch, tmp_path
@@ -368,10 +372,10 @@ class TestAvailableLanguages:
         :return:
         """
 
-        (tmp_path / f"{i18n.GETTEXT_DOMAIN}.mo").write_bytes(b"catalog")
-        monkeypatch.setattr(i18n, "locale_directory", lambda: tmp_path)
+        (tmp_path / f"{i18n.I18n.GETTEXT_DOMAIN}.mo").write_bytes(b"catalog")
+        monkeypatch.setattr(i18n.I18n, "locale_directory", lambda _self: tmp_path)
 
-        assert i18n.available_languages() == []
+        assert i18n.I18n().available_languages() == []
 
     def test_available_languages_returns_empty_list_for_empty_directory(
         self, monkeypatch, tmp_path
@@ -384,9 +388,9 @@ class TestAvailableLanguages:
         :return:
         """
 
-        monkeypatch.setattr(i18n, "locale_directory", lambda: tmp_path)
+        monkeypatch.setattr(i18n.I18n, "locale_directory", lambda _self: tmp_path)
 
-        assert i18n.available_languages() == []
+        assert i18n.I18n().available_languages() == []
 
     def test_available_languages_includes_each_locale_only_once(
         self, monkeypatch, tmp_path
@@ -400,9 +404,9 @@ class TestAvailableLanguages:
         """
 
         create_catalog(tmp_path, "de")
-        monkeypatch.setattr(i18n, "locale_directory", lambda: tmp_path)
+        monkeypatch.setattr(i18n.I18n, "locale_directory", lambda _self: tmp_path)
 
-        assert i18n.available_languages() == ["de"]
+        assert i18n.I18n().available_languages() == ["de"]
 
 
 class TestInstallTranslation:
@@ -420,16 +424,18 @@ class TestInstallTranslation:
         """
 
         translation = Mock()
-        monkeypatch.setattr(i18n, "system_languages", lambda: ["de_DE", "de"])
-        monkeypatch.setattr(i18n, "locale_directory", lambda: tmp_path)
+        monkeypatch.setattr(
+            i18n.I18n, "system_languages", lambda _self: ["de_DE", "de"]
+        )
+        monkeypatch.setattr(i18n.I18n, "locale_directory", lambda _self: tmp_path)
 
         with patch.object(
             i18n.gettext, "translation", return_value=translation
         ) as load:
-            result = i18n.install_translation()
+            result = i18n.I18n().install_translation()
 
         load.assert_called_once_with(
-            i18n.GETTEXT_DOMAIN,
+            i18n.I18n.GETTEXT_DOMAIN,
             localedir=str(tmp_path),
             languages=["de_DE", "de"],
             fallback=True,
@@ -449,16 +455,16 @@ class TestInstallTranslation:
         """
 
         translation = Mock()
-        monkeypatch.setattr(i18n, "system_languages", lambda: [])
-        monkeypatch.setattr(i18n, "locale_directory", lambda: tmp_path)
+        monkeypatch.setattr(i18n.I18n, "system_languages", lambda _self: [])
+        monkeypatch.setattr(i18n.I18n, "locale_directory", lambda _self: tmp_path)
 
         with patch.object(
             i18n.gettext, "translation", return_value=translation
         ) as load:
-            result = i18n.install_translation()
+            result = i18n.I18n().install_translation()
 
         load.assert_called_once_with(
-            i18n.GETTEXT_DOMAIN,
+            i18n.I18n.GETTEXT_DOMAIN,
             localedir=str(tmp_path),
             languages=None,
             fallback=True,
@@ -478,18 +484,18 @@ class TestInstallTranslation:
         """
 
         fallback_translation = Mock()
-        monkeypatch.setattr(i18n, "system_languages", lambda: ["fr"])
-        monkeypatch.setattr(i18n, "locale_directory", lambda: tmp_path)
+        monkeypatch.setattr(i18n.I18n, "system_languages", lambda _self: ["fr"])
+        monkeypatch.setattr(i18n.I18n, "locale_directory", lambda _self: tmp_path)
 
         with patch.object(
             i18n.gettext,
             "translation",
             return_value=fallback_translation,
         ) as load:
-            result = i18n.install_translation()
+            result = i18n.I18n().install_translation()
 
         load.assert_called_once_with(
-            i18n.GETTEXT_DOMAIN,
+            i18n.I18n.GETTEXT_DOMAIN,
             localedir=str(tmp_path),
             languages=["fr"],
             fallback=True,
@@ -518,10 +524,12 @@ class TestInstallLanguage:
         with patch.object(
             i18n.gettext, "NullTranslations", return_value=null_translation
         ) as null:
-            monkeypatch.setattr(i18n, "available_languages", lambda: ["de", "uk"])
+            monkeypatch.setattr(
+                i18n.I18n, "available_languages", lambda _self: ["de", "uk"]
+            )
             monkeypatch.setattr(i18n.gettext, "translation", Mock())
 
-            result = i18n.install_language("en")
+            result = i18n.I18n().install_language("en")
 
         null.assert_called_once_with()
         i18n.gettext.translation.assert_not_called()
@@ -543,10 +551,12 @@ class TestInstallLanguage:
         with patch.object(
             i18n.gettext, "NullTranslations", return_value=null_translation
         ) as null:
-            monkeypatch.setattr(i18n, "available_languages", lambda: ["de", "uk"])
+            monkeypatch.setattr(
+                i18n.I18n, "available_languages", lambda _self: ["de", "uk"]
+            )
             monkeypatch.setattr(i18n.gettext, "translation", Mock())
 
-            result = i18n.install_language("fr")
+            result = i18n.I18n().install_language("fr")
 
         null.assert_called_once_with()
         i18n.gettext.translation.assert_not_called()
@@ -565,16 +575,18 @@ class TestInstallLanguage:
         """
 
         translation = Mock()
-        monkeypatch.setattr(i18n, "available_languages", lambda: ["de", "uk"])
-        monkeypatch.setattr(i18n, "locale_directory", lambda: tmp_path)
+        monkeypatch.setattr(
+            i18n.I18n, "available_languages", lambda _self: ["de", "uk"]
+        )
+        monkeypatch.setattr(i18n.I18n, "locale_directory", lambda _self: tmp_path)
 
         with patch.object(
             i18n.gettext, "translation", return_value=translation
         ) as load:
-            result = i18n.install_language("de")
+            result = i18n.I18n().install_language("de")
 
         load.assert_called_once_with(
-            i18n.GETTEXT_DOMAIN,
+            i18n.I18n.GETTEXT_DOMAIN,
             localedir=str(tmp_path),
             languages=["de"],
             fallback=True,
@@ -595,7 +607,7 @@ class TestLanguageName:
         :return:
         """
 
-        assert i18n.language_name("en") == "English"
+        assert i18n.I18n.language_name("en") == "English"
 
     def test_language_name_returns_locale_display_name(self, monkeypatch):
         """
@@ -609,7 +621,7 @@ class TestLanguageName:
         locale.get_display_name.return_value = "Deutsch"
 
         with patch.object(i18n.Locale, "parse", return_value=locale) as parse:
-            assert i18n.language_name("de-DE") == "Deutsch"
+            assert i18n.I18n.language_name("de-DE") == "Deutsch"
 
         parse.assert_called_once_with("de_DE", sep="_")
         locale.get_display_name.assert_called_once_with(locale)
@@ -626,7 +638,7 @@ class TestLanguageName:
         locale.get_display_name.return_value = ""
 
         with patch.object(i18n.Locale, "parse", return_value=locale):
-            assert i18n.language_name("de_AT") == "de_AT"
+            assert i18n.I18n.language_name("de_AT") == "de_AT"
 
     def test_language_name_falls_back_for_unknown_locale(self, monkeypatch):
         """
@@ -641,7 +653,7 @@ class TestLanguageName:
             "parse",
             side_effect=i18n.UnknownLocaleError("xx_XX"),
         ):
-            assert i18n.language_name("xx-XX") == "xx-XX"
+            assert i18n.I18n.language_name("xx-XX") == "xx-XX"
 
     def test_language_name_falls_back_for_lookup_error(self, monkeypatch):
         """
@@ -652,4 +664,4 @@ class TestLanguageName:
         """
 
         with patch.object(i18n.Locale, "parse", side_effect=LookupError):
-            assert i18n.language_name("invalid") == "invalid"
+            assert i18n.I18n.language_name("invalid") == "invalid"
