@@ -3,11 +3,7 @@ Tests for desktop localization helpers.
 """
 
 # Nextcloud Contacts to GEQUDIO
-from nextcloud_contacts_to_gequdio.desktop_app.scripts.l10n import (
-    extract_strings,
-    locale_territory,
-    plural_forms,
-)
+from nextcloud_contacts_to_gequdio.desktop_app.scripts.l10n import L10n
 
 
 def test_locale_territory_prefers_region_suffix():
@@ -17,8 +13,8 @@ def test_locale_territory_prefers_region_suffix():
     :return:
     """
 
-    assert locale_territory("de_AT") == "AT"
-    assert locale_territory("uk_UA") == "UA"
+    assert L10n.locale_territory("de_AT") == "AT"
+    assert L10n.locale_territory("uk_UA") == "UA"
 
 
 def test_language_only_locale_uses_default_country():
@@ -28,9 +24,9 @@ def test_language_only_locale_uses_default_country():
     :return:
     """
 
-    assert locale_territory("de") == "DE"
-    assert locale_territory("es") == "ES"
-    assert locale_territory("uk") == "UA"
+    assert L10n.locale_territory("de") == "DE"
+    assert L10n.locale_territory("es") == "ES"
+    assert L10n.locale_territory("uk") == "UA"
 
 
 def test_czech_plural_forms_include_decimal_and_four_forms():
@@ -40,7 +36,7 @@ def test_czech_plural_forms_include_decimal_and_four_forms():
     :return:
     """
 
-    assert plural_forms("cs_CZ") == (
+    assert L10n.plural_forms("cs_CZ") == (
         "nplurals=3; " "plural=(n == 1 ? 0 : n >= 2 && n <= 4 ? 1 : 2);"
     )
 
@@ -52,7 +48,7 @@ def test_ukrainian_plural_forms_have_four_forms():
     :return:
     """
 
-    assert plural_forms("uk_UA") == (
+    assert L10n.plural_forms("uk_UA") == (
         "nplurals=3; "
         "plural=n % 10 == 1 && n % 100 != 11 ? 0 : "
         "n % 10 >= 2 && n % 10 <= 4 && "
@@ -68,10 +64,10 @@ def test_language_territories_use_language_and_region_codes():
     :return:
     """
 
-    assert locale_territory("uk") == "UA"
-    assert locale_territory("uk_UA") == "UA"
-    assert locale_territory("de") == "DE"
-    assert locale_territory("de_AT") == "AT"
+    assert L10n.locale_territory("uk") == "UA"
+    assert L10n.locale_territory("uk_UA") == "UA"
+    assert L10n.locale_territory("de") == "DE"
+    assert L10n.locale_territory("de_AT") == "AT"
 
 
 def test_pot_contains_ngettext_plural_entry(tmp_path):
@@ -87,7 +83,7 @@ def test_pot_contains_ngettext_plural_entry(tmp_path):
         encoding="utf-8",
     )
 
-    assert extract_strings(source_file) == [
+    assert L10n.extract_strings(source_file) == [
         (
             "Created {count} contact",
             [1],
