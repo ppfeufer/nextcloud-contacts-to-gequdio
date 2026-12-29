@@ -66,7 +66,8 @@ from nextcloud_contacts_to_gequdio.nextcloud_to_gequdio import (  # noqa: E402
 
 if TYPE_CHECKING:  # pragma: no cover
     # Third Party
-    from PySide6.QtGui import QAction
+    from PySide6.QtCore import QEvent
+    from PySide6.QtGui import QAction, QMouseEvent
 
 
 class DesktopConfig:
@@ -160,7 +161,7 @@ class DesktopResources:
 
         bundled_dir = getattr(sys, "_MEIPASS", None)
         normalized_locale = locale_name.replace("-", "_")
-        candidates = []
+        candidates: list[Path] = []
 
         if bundled_dir:
             candidates.append(
@@ -547,7 +548,7 @@ class ExportWorker(QThread):
     finished = Signal(int, str)
     failed = Signal(str)
 
-    def __init__(self, settings_path: Path, output_path: Path):
+    def __init__(self, settings_path: Path, output_path: Path) -> None:
         """
         Initialize the ExportWorker with the settings and output paths.
 
@@ -589,7 +590,7 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
     Main window for the Nextcloud Contacts to GEQUDIO desktop application.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """
         Initialize the main window and its components.
         """
@@ -642,7 +643,9 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
 
         self.showNormal()
 
-    def setWindowState(self, state) -> None:  # pylint: disable=invalid-name
+    def setWindowState(  # pylint: disable=invalid-name
+        self, state: "Qt.WindowState"
+    ) -> None:
         """
         Ignore fullscreen and maximized state requests.
 
@@ -657,7 +660,7 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
 
         super().setWindowState(state)
 
-    def changeEvent(self, event) -> None:  # pylint: disable=invalid-name
+    def changeEvent(self, event: "QEvent") -> None:  # pylint: disable=invalid-name
         """
         Restore fixed window geometry after window-state changes.
 
@@ -674,7 +677,9 @@ class MainWindow(QMainWindow):  # pylint: disable=too-many-instance-attributes
                 if hasattr(self, "_fixed_geometry"):
                     self.setGeometry(self._fixed_geometry)
 
-    def mouseDoubleClickEvent(self, event) -> None:  # pylint: disable=invalid-name
+    def mouseDoubleClickEvent(  # pylint: disable=invalid-name
+        self, event: "QMouseEvent"
+    ) -> None:
         """
         Ignore title-bar double-click maximize requests.
 

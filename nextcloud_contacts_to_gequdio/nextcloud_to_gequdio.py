@@ -8,6 +8,9 @@ Requirements:
 - requests
 """
 
+# Lazy modules
+__lazy_modules__ = ["nextcloud_contacts_to_gequdio.types"]
+
 # Standard Library
 import argparse
 import configparser
@@ -16,6 +19,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urljoin
 
 # Third Party
@@ -24,6 +28,13 @@ from requests.auth import HTTPBasicAuth
 
 # Nextcloud Contacts to GEQUDIO
 from nextcloud_contacts_to_gequdio import __github_repo__, __version__
+
+if TYPE_CHECKING:  # pragma: no cover
+    # Third Party
+    from requests import Response, Session
+
+    # Nextcloud Contacts to GEQUDIO
+    from nextcloud_contacts_to_gequdio.types import NextcloudSettings
 
 
 class NextcloudWebDAVClient:
@@ -35,7 +46,7 @@ class NextcloudWebDAVClient:
         self,
         settings_path: str | os.PathLike[str] | None = None,
         output_path: str | os.PathLike[str] | None = None,
-    ):
+    ) -> None:
         """
         Initializes the Nextcloud WebDAV client.
         """
@@ -62,7 +73,7 @@ class NextcloudWebDAVClient:
             url.rstrip("/") + "/",  # Ensure trailing slash for proper URL joining
             f"remote.php/dav/addressbooks/users/{username}/{addressbook}/",
         )
-        self.session = requests.Session()
+        self.session: "Session" = requests.Session()
         self.session.auth = HTTPBasicAuth(username=username, password=password)
         self.verify_ssl = verify_ssl
 
@@ -104,7 +115,7 @@ class NextcloudWebDAVClient:
         return venv_path
 
     @staticmethod
-    def load_settings(path: str) -> dict:
+    def load_settings(path: str | os.PathLike[str]) -> "NextcloudSettings":
         """
         Loads Nextcloud connection settings from an INI file.
 
@@ -261,7 +272,7 @@ class NextcloudWebDAVClient:
         :param vcard: vCard string
         :type vcard: str
         :return: Tuple of full name and list of (number, [types])
-        :rtype: Tuple[str, List[Tuple[str, List[str]]]]
+        :rtype: tuple[str, list[tuple[str, list[str]]]]
         """
 
         # Normalize line endings and split
@@ -317,7 +328,7 @@ class NextcloudWebDAVClient:
         Downloads all contacts as vCard strings.
 
         :return: List of vCard strings
-        :rtype: List[str]
+        :rtype: list[str]
         """
 
         # Perform a single CardDAV REPORT to fetch all vCards in one request
@@ -337,7 +348,7 @@ class NextcloudWebDAVClient:
             "Content-Type": 'application/xml; charset="utf-8"',
             "Depth": "1",
         }
-        resp = self.session.request(
+        resp: "Response" = self.session.request(
             method="REPORT",
             url=self.base_url,
             data=body.encode("utf-8"),
@@ -348,7 +359,7 @@ class NextcloudWebDAVClient:
         resp.raise_for_status()
 
         root = ET.fromstring(resp.text)
-        vcards = []
+        vcards: list[str] = []
 
         for response in root.findall(".//{DAV:}response"):
             addrdata = response.find(".//{urn:ietf:params:xml:ns:carddav}address-data")
@@ -359,15 +370,17 @@ class NextcloudWebDAVClient:
         return vcards
 
     def create_gequdio_contact_xml(
-        self, vcard_list: list[str], write_path: str | None = None
+        self,
+        vcard_list: list[str],
+        write_path: str | os.PathLike[str] | None = None,
     ) -> str:
         """
         Creates GEQUDIO contact XML from a list of vCard strings.
 
         :param vcard_list: List of vCard strings
-        :type vcard_list: List[str]
+        :type vcard_list: list[str]
         :param write_path: Optional path to write the XML file
-        :type write_path: Optional[str]
+        :type write_path: str | os.PathLike[str] | None
         :return: GEQUDIO contact XML string
         :rtype: str
         """
@@ -453,7 +466,7 @@ def main() -> None:
     )
     args, _unknown = parser.parse_known_args()
 
-    client_args = {}
+    client_args: dict[str, str] = {}
 
     if args.settings_path is not None:
         client_args["settings_path"] = args.settings_path

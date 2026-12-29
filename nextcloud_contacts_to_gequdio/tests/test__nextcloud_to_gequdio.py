@@ -1,5 +1,5 @@
 """
-Test cases for the Nextcloud Contacts to GEQUDIO XML generation and related functionality.
+Test cases for the nextcloud_to_gequdio.nextcloud_to_gequdio module.
 """
 
 # Standard Library

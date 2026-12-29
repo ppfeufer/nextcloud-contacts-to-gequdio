@@ -157,7 +157,7 @@ class L10n:
 
             strings.append((singular, node.lineno, plural))
 
-        grouped = {}
+        grouped: dict[tuple[str, str | None], list[int]] = {}
 
         for singular, line, plural in sorted(strings, key=lambda item: item[1]):
             key = (singular, plural)
