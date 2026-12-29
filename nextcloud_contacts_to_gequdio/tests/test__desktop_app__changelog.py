@@ -1,5 +1,5 @@
 """
-Test cases for changelog parsing helpers.
+Test cases for the nextcloud_contacts_to_gequdio.desktop_app.changelog module.
 """
 
 # Standard Library
@@ -7,18 +7,21 @@ import re
 
 # Nextcloud Contacts to GEQUDIO
 from nextcloud_contacts_to_gequdio.desktop_app.changelog import ChangelogParser
+from nextcloud_contacts_to_gequdio.tests import NoSocketsTests
 
 changelog_parser = ChangelogParser()
 
 
-class TestMarkdownToHtml:
+class TestChangelogParserMarkdownToHtml(NoSocketsTests):
     """
     Test cases for inline changelog Markdown rendering.
     """
 
     def test_renders_inline_markdown_and_escapes_html(self):
         """
-        Links, emphasis, code, strikethrough, and escaped HTML are rendered safely.
+        Test that inline Markdown is correctly rendered to HTML and that HTML is escaped.
+
+        :return: None
         """
 
         result = changelog_parser.markdown_to_html(
@@ -36,7 +39,9 @@ class TestMarkdownToHtml:
 
     def test_rejects_non_external_link_protocols(self):
         """
-        Unsafe Markdown link protocols are not converted to anchors.
+        Test that non-external link protocols are rejected.
+
+        :return: None
         """
 
         result = changelog_parser.markdown_to_html("[Unsafe](javascript:alert(1))")
@@ -44,7 +49,7 @@ class TestMarkdownToHtml:
         assert "<a " not in result
 
 
-class TestLatestRelease:
+class TestChangelogParserLatestRelease(NoSocketsTests):
     """
     Test cases for latest_release.
     """
@@ -242,16 +247,16 @@ class TestLatestRelease:
         )
 
 
-class TestEscapeHtmlTag:
+class TestChangelogParserEscapeHtmlTag(NoSocketsTests):
     """
     Test cases for escaping matched HTML tags.
     """
 
     def test_escapes_opening_and_closing_tags(self):
         """
-        Opening and closing HTML tags are escaped safely.
+        Test that opening and closing HTML tags are escaped correctly.
 
-        :return:
+        :return: None
         """
 
         opening_match = re.search(r"<[^>\n]*>", "<strong>")
@@ -264,9 +269,9 @@ class TestEscapeHtmlTag:
 
     def test_escapes_quotes_and_ampersands_in_tag_attributes(self):
         """
-        Quotes and ampersands in HTML tag attributes are escaped safely.
+        Test that quotes and ampersands in HTML tag attributes are escaped safely.
 
-        :return:
+        :return: None
         """
 
         match = re.search(r"<[^>\n]*>", "<img alt=\"A & B\" data-label='C'>")
@@ -278,9 +283,9 @@ class TestEscapeHtmlTag:
 
     def test_escapes_preescaped_html_entities_again(self):
         """
-        Pre-escaped HTML entities in tags are escaped again to prevent injection.
+        Test that pre-escaped HTML entities in tags are escaped again to prevent injection.
 
-        :return:
+        :return: None
         """
 
         match = re.search(r"<[^>\n]*>", "<tag name=&lt;value&gt;>")
@@ -291,14 +296,16 @@ class TestEscapeHtmlTag:
         )
 
 
-class TestSanitizeInlineLink:
+class TestChangelogParserSanitizeInlineLink(NoSocketsTests):
     """
     Test cases for sanitizing inline Markdown links.
     """
 
     def test_safe_https_links_are_preserved(self):
         """
-        HTTPS links are retained unchanged.
+        Test that HTTPS links are retained unchanged.
+
+        :return: None
         """
 
         match = re.search(
@@ -314,7 +321,9 @@ class TestSanitizeInlineLink:
 
     def test_safe_protocols_are_case_insensitive(self):
         """
-        Approved link protocols are recognized regardless of case.
+        Test that approved link protocols are recognized regardless of case.
+
+        :return: None
         """
 
         match = re.search(
@@ -330,7 +339,9 @@ class TestSanitizeInlineLink:
 
     def test_safe_relative_fragment_and_mail_links_are_preserved(self):
         """
-        Relative paths, fragments, and mailto links remain available.
+        Test that relative paths, fragments, and mailto links remain available.
+
+        :return: None
         """
 
         links = (
@@ -347,7 +358,9 @@ class TestSanitizeInlineLink:
 
     def test_unsafe_links_return_only_the_escaped_label(self):
         """
-        Unsafe URL targets are removed and HTML in labels is escaped.
+        Test that unsafe URL targets are removed and HTML in labels is escaped.
+
+        :return: None
         """
 
         match = re.search(
@@ -360,7 +373,9 @@ class TestSanitizeInlineLink:
 
     def test_unsafe_link_label_escapes_ampersand_quotes_and_angle_brackets(self):
         """
-        Label text from unsafe links is escaped for safe text rendering.
+        Test that label text from unsafe links is escaped for safe text rendering.
+
+        :return: None
         """
 
         match = re.search(
