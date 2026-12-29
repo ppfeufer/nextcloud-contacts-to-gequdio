@@ -26,6 +26,7 @@ ci:
 exclude: |
   (?x)(
     .github/|
+    .agents/|
     LICENSE
   )
 
