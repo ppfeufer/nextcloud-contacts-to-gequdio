@@ -1,5 +1,5 @@
 """
-Test cases for the Nextcloud Contacts to GEQUDIO XML generation and related functionality.
+Test cases for the nextcloud_to_gequdio.nextcloud_to_gequdio module.
 """
 
 # Standard Library
@@ -19,33 +19,10 @@ from nextcloud_contacts_to_gequdio.nextcloud_to_gequdio import (
     NextcloudWebDAVClient,
     main,
 )
+from nextcloud_contacts_to_gequdio.tests import NoSocketsTests
 
 
-@pytest.fixture
-def mock_client_settings(monkeypatch):
-    """
-    Mock the client settings for testing purposes.
-
-    :param monkeypatch:
-    :return:
-    """
-
-    monkeypatch.setattr(
-        NextcloudWebDAVClient,
-        "load_settings",
-        Mock(
-            return_value={
-                "url": "https://example.com",
-                "username": "user",
-                "password": "pass",
-                "addressbook": "contacts",
-                "verify_ssl": True,
-            }
-        ),
-    )
-
-
-class TestLoadSettings:
+class TestNextcloudWebDAVClientLoadSettings(NoSocketsTests):
     """
     Test cases for the load_settings function.
     """
@@ -54,8 +31,7 @@ class TestLoadSettings:
         """
         Test that load_settings returns correct values for a valid INI file.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         valid_ini = Path("valid.ini")
@@ -77,8 +53,7 @@ class TestLoadSettings:
         """
         Test that load_settings uses default addressbook when missing.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         default_ini = Path("default.ini")
@@ -96,8 +71,7 @@ class TestLoadSettings:
         """
         Test that load_settings raises FileNotFoundError for nonexistent file.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         with pytest.raises(FileNotFoundError):
@@ -107,8 +81,7 @@ class TestLoadSettings:
         """
         Test that load_settings raises KeyError for missing nextcloud section.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         invalid_ini = Path("invalid.ini")
@@ -123,8 +96,7 @@ class TestLoadSettings:
         """
         Test that load_settings uses the default addressbook when omitted.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         empty_ini = Path("empty_addressbook.ini")
@@ -143,8 +115,7 @@ class TestLoadSettings:
         """
         Test that load_settings preserves an explicitly empty addressbook.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         empty_ini = Path("empty_addressbook.ini")
@@ -162,8 +133,7 @@ class TestLoadSettings:
         """
         Test that load_settings preserves provided addressbook.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         custom_ini = Path("custom_addressbook.ini")
@@ -178,7 +148,7 @@ class TestLoadSettings:
         custom_ini.unlink()
 
 
-class TestNextcloudWebDAVClientHelperGetUserAgent:
+class TestNextcloudWebDAVClientHelperGetUserAgent(NoSocketsTests):
     """
     Test cases for the NextcloudWebDAVClient._get_user_agent method.
     """
@@ -187,8 +157,7 @@ class TestNextcloudWebDAVClientHelperGetUserAgent:
         """
         Test that the user agent contains the correct application version.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         result = NextcloudWebDAVClient._get_user_agent()
@@ -199,8 +168,7 @@ class TestNextcloudWebDAVClientHelperGetUserAgent:
         """
         Test that the user agent contains the correct requests library version.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         result = NextcloudWebDAVClient._get_user_agent()
@@ -211,8 +179,7 @@ class TestNextcloudWebDAVClientHelperGetUserAgent:
         """
         Test that the user agent contains the correct repository URL.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         result = NextcloudWebDAVClient._get_user_agent()
@@ -220,7 +187,7 @@ class TestNextcloudWebDAVClientHelperGetUserAgent:
         assert "+https://github.com/ppfeufer/nextcloud-contacts-to-gequdio" in result
 
 
-class TestNextcloudWebDAVClientInit:
+class TestNextcloudWebDAVClientInit(NoSocketsTests):
     """
     Test cases for the NextcloudWebDAVClient initialization.
     """
@@ -231,9 +198,9 @@ class TestNextcloudWebDAVClientInit:
         """
         Test that NextcloudWebDAVClient assumes HTTPS without changing settings.
 
-        :param tmp_path:
-        :param monkeypatch:
-        :return:
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param monkeypatch: pytest monkeypatch fixture for modifying environment variables.
+        :return: None
         """
         settings_file = tmp_path / "settings.ini"
         settings_file.write_text(
@@ -258,10 +225,11 @@ class TestNextcloudWebDAVClientInit:
         self, tmp_path, monkeypatch
     ):
         """
-        Test that NextcloudWebDAVClient loads settings during initialization.
+        Test that Nextcloud client initializes correctly from the settings file.
 
-        :return:
-        :rtype:
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param monkeypatch: pytest monkeypatch fixture for modifying environment variables.
+        :return: None
         """
 
         settings_file = tmp_path / "settings.ini"
@@ -291,9 +259,9 @@ class TestNextcloudWebDAVClientInit:
         """
         Test that NextcloudWebDAVClient uses the default settings path when no path is provided.
 
-        :param monkeypatch:
-        :param executable_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying environment variables.
+        :param executable_path: Path to the executable for testing.
+        :return: None
         """
 
         settings = {
@@ -313,7 +281,7 @@ class TestNextcloudWebDAVClientInit:
         assert client.output_path == Path("/path/to/gequdio.xml")
 
 
-class TestNextcloudWebDAVClientHelperParseVCard:
+class TestNextcloudWebDAVClientHelperParseVCard(NoSocketsTests):
     """
     Test cases for the NextcloudWebDAVClient._parse_vcard method.
     """
@@ -322,8 +290,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard handles a vCard with no properties.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\nEND:VCARD"
@@ -336,8 +303,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard handles a vCard with only whitespace.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\n   \nEND:VCARD"
@@ -350,8 +316,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard handles a vCard with invalid property format.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\nINVALID_PROPERTY\nFN:John Doe\nEND:VCARD"
@@ -364,8 +329,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard handles a vCard with multiple folded properties.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = (
@@ -381,8 +345,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard handles a vCard with an empty TEL property.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\nFN:John Doe\nTEL:\nEND:VCARD"
@@ -395,8 +358,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard handles a vCard with a TEL property without value.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\nFN:John Doe\nTEL;TYPE=HOME:\nEND:VCARD"
@@ -409,8 +371,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard handles a vCard with duplicate properties.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = (
@@ -426,8 +387,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard ignores empty lines.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\n\nFN:John Doe\n\nTEL:123456789\n\nEND:VCARD"
@@ -440,8 +400,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard handles a vCard with only empty lines.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\n\n\nEND:VCARD"
@@ -454,8 +413,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard handles continuation as a new property.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\nFN:John Doe\n TEL;TYPE=HOME:123456789\nEND:VCARD"
@@ -468,8 +426,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard handles continuation with an invalid property.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\nFN:John Doe\n TELINVALID:123456789\nEND:VCARD"
@@ -482,8 +439,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard handles continuation with mixed properties.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = (
@@ -499,8 +455,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard handles a single type.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\nFN:John Doe\nTEL;TYPE=HOME:123456789\nEND:VCARD"
@@ -513,8 +468,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard handles multiple types with whitespace and case.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\nFN:John Doe\nTEL;TYPE= HOME , Work :123456789\nEND:VCARD"
@@ -527,8 +481,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard handles flag-style TYPE parameter.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\nFN:John Doe\nTEL;HOME:123456789\nEND:VCARD"
@@ -541,8 +494,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard ignores unrelated parameters and extracts type.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\nFN:John Doe\nTEL;PREF=1;TYPE=WORK:987654321\nEND:VCARD"
@@ -555,8 +507,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard handles invalid TYPE format preserving raw value.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\nFN:John Doe\nTEL;TYPE=HOME=WORK:123456789\nEND:VCARD"
@@ -569,8 +520,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard parses prefix when N property contains a valid prefix.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\nFN:John Doe\nN:Doe;John;;Dr.;\nEND:VCARD"
@@ -582,8 +532,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard ignores prefix when N property is empty.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\nFN:Jane Smith\nN:Smith;Jane;;;\nEND:VCARD"
@@ -595,8 +544,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard handles missing N property gracefully.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\nFN:Emily Brown\nEND:VCARD"
@@ -608,8 +556,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard trims whitespace around prefix in N property.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\nFN:John Doe\nN:Doe;John;;  Dr.  ;\nEND:VCARD"
@@ -621,8 +568,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
         """
         Test that _parse_vcard ignores N property with insufficient components.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         vcard = "BEGIN:VCARD\nFN:John Doe\nN:Doe;John;\nEND:VCARD"
@@ -632,7 +578,7 @@ class TestNextcloudWebDAVClientHelperParseVCard:
 
 
 @pytest.mark.usefixtures("mock_client_settings")
-class TestNextcloudWebDAVClientDownloadAllContacts:
+class TestNextcloudWebDAVClientDownloadAllContacts(NoSocketsTests):
     """
     Test cases for the NextcloudWebDAVClient.download_all_contacts method.
     """
@@ -641,10 +587,8 @@ class TestNextcloudWebDAVClientDownloadAllContacts:
         """
         Test that download_all_contacts successfully retrieves and parses contacts.
 
-        :param monkeypatch:
-        :type monkeypatch:
-        :return:
-        :rtype:
+        :param monkeypatch: The pytest monkeypatch fixture for modifying behavior during the test.
+        :return: None
         """
 
         mock_session = Mock()
@@ -693,10 +637,8 @@ class TestNextcloudWebDAVClientDownloadAllContacts:
         """
         Test that download_all_contacts handles an empty address book response.
 
-        :param monkeypatch:
-        :type monkeypatch:
-        :return:
-        :rtype:
+        :param monkeypatch: The pytest monkeypatch fixture for modifying behavior during the test.
+        :return: None
         """
 
         mock_session = Mock()
@@ -725,10 +667,8 @@ class TestNextcloudWebDAVClientDownloadAllContacts:
         """
         Test that download_all_contacts handles non-multistatus XML and returns an empty list.
 
-        :param monkeypatch:
-        :type monkeypatch:
-        :return:
-        :rtype:
+        :param monkeypatch: The pytest monkeypatch fixture for modifying behavior during the test.
+        :return: None
         """
 
         mock_session = Mock()
@@ -748,10 +688,8 @@ class TestNextcloudWebDAVClientDownloadAllContacts:
         """
         Test that download_all_contacts appends vCard text when address-data is present.
 
-        :param monkeypatch:
-        :type monkeypatch:
-        :return:
-        :rtype:
+        :param monkeypatch: The pytest monkeypatch fixture for modifying behavior during the test.
+        :return: None
         """
 
         mock_session = Mock()
@@ -781,10 +719,8 @@ class TestNextcloudWebDAVClientDownloadAllContacts:
         """
         Test that download_all_contacts skips vCard when address-data is missing.
 
-        :param monkeypatch:
-        :type monkeypatch:
-        :return:
-        :rtype:
+        :param monkeypatch: The pytest monkeypatch fixture for modifying behavior during the test.
+        :return: None
         """
 
         mock_session = Mock()
@@ -814,10 +750,8 @@ class TestNextcloudWebDAVClientDownloadAllContacts:
         """
         Test that download_all_contacts skips vCard when address-data tag is absent.
 
-        :param monkeypatch:
-        :type monkeypatch:
-        :return:
-        :rtype:
+        :param monkeypatch: The pytest monkeypatch fixture for modifying behavior during the test.
+        :return: None
         """
 
         mock_session = Mock()
@@ -844,7 +778,7 @@ class TestNextcloudWebDAVClientDownloadAllContacts:
 
 
 @pytest.mark.usefixtures("mock_client_settings")
-class TestNextcloudWebDAVClientCreateGequdioContactXML:
+class TestNextcloudWebDAVClientCreateGequdioContactXML(NoSocketsTests):
     """
     Test cases for the NextcloudWebDAVClient.create_gequdio_contact_xml method.
     """
@@ -853,10 +787,8 @@ class TestNextcloudWebDAVClientCreateGequdioContactXML:
         """
         Test that create_gequdio_contact_xml generates valid XML with multiple contacts.
 
-        :param monkeypatch:
-        :type monkeypatch:
-        :return:
-        :rtype:
+        :param monkeypatch: The pytest monkeypatch fixture for modifying behavior during the test.
+        :return: None
         """
 
         client = NextcloudWebDAVClient()
@@ -877,10 +809,8 @@ class TestNextcloudWebDAVClientCreateGequdioContactXML:
         """
         Test that create_gequdio_contact_xml handles an empty vCard list.
 
-        :param monkeypatch:
-        :type monkeypatch:
-        :return:
-        :rtype:
+        :param monkeypatch: The pytest monkeypatch fixture for modifying behavior during the test.
+        :return: None
         """
 
         client = NextcloudWebDAVClient()
@@ -895,10 +825,8 @@ class TestNextcloudWebDAVClientCreateGequdioContactXML:
         """
         Test that create_gequdio_contact_xml normalizes phone numbers correctly.
 
-        :param monkeypatch:
-        :type monkeypatch:
-        :return:
-        :rtype:
+        :param monkeypatch: The pytest monkeypatch fixture for modifying behavior during the test.
+        :return: None
         """
 
         client = NextcloudWebDAVClient()
@@ -915,10 +843,8 @@ class TestNextcloudWebDAVClientCreateGequdioContactXML:
         """
         Test that create_gequdio_contact_xml assigns Other tag for unknown phone types.
 
-        :param monkeypatch:
-        :type monkeypatch:
-        :return:
-        :rtype:
+        :param monkeypatch: The pytest monkeypatch fixture for modifying behavior during the test.
+        :return: None
         """
 
         client = NextcloudWebDAVClient()
@@ -935,12 +861,9 @@ class TestNextcloudWebDAVClientCreateGequdioContactXML:
         """
         Test that create_gequdio_contact_xml writes output to file when path is provided.
 
-        :param tmp_path:
-        :type tmp_path:
-        :param monkeypatch:
-        :type monkeypatch:
-        :return:
-        :rtype:
+        :param tmp_path: The pytest tmp_path fixture for temporary file paths.
+        :param monkeypatch: The pytest monkeypatch fixture for modifying behavior during the test.
+        :return: None
         """
 
         client = NextcloudWebDAVClient()
@@ -959,8 +882,7 @@ class TestNextcloudWebDAVClientCreateGequdioContactXML:
         Test that multiple TEL entries of the same type create multiple tag elements
         and that both normalized numbers appear in the output XML.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         client = NextcloudWebDAVClient()
@@ -986,8 +908,7 @@ class TestNextcloudWebDAVClientCreateGequdioContactXML:
         Test that when there is a single TEL entry of a given type the client
         populates the existing tag (no duplicates are created).
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         client = NextcloudWebDAVClient()
@@ -1009,8 +930,7 @@ class TestNextcloudWebDAVClientCreateGequdioContactXML:
         Test that '*' characters in phone numbers are preserved while other
         non-numeric characters are removed and international '+' is normalized.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         client = NextcloudWebDAVClient()
@@ -1024,7 +944,7 @@ class TestNextcloudWebDAVClientCreateGequdioContactXML:
         assert "<Telephone>0044123*45678</Telephone>" in xml_output
 
 
-class TestNextcloudWebDAVClientHelperExtractTelTypes:
+class TestNextcloudWebDAVClientHelperExtractTelTypes(NoSocketsTests):
     """
     Test cases for the NextcloudWebDAVClient._extract_tel_types method.
     """
@@ -1033,8 +953,7 @@ class TestNextcloudWebDAVClientHelperExtractTelTypes:
         """
         Test that _extract_tel_types extracts a single type correctly.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         key = "TEL;TYPE=work:123456789"
@@ -1047,8 +966,7 @@ class TestNextcloudWebDAVClientHelperExtractTelTypes:
         """
         Test that _extract_tel_types extracts multiple types correctly.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         key = "TEL;TYPE=work,cell:123456789"
@@ -1061,8 +979,7 @@ class TestNextcloudWebDAVClientHelperExtractTelTypes:
         """
         Test that _extract_tel_types handles a key without a TYPE parameter.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         key = "TEL:123456789"
@@ -1075,8 +992,7 @@ class TestNextcloudWebDAVClientHelperExtractTelTypes:
         """
         Test that _extract_tel_types ignores empty type values.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         key = "TEL;TYPE=,:123456789"
@@ -1089,8 +1005,7 @@ class TestNextcloudWebDAVClientHelperExtractTelTypes:
         """
         Test that _extract_tel_types extracts types with extra parameters.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         key = "TEL;TYPE=work;PREF=1:123456789"
@@ -1103,8 +1018,7 @@ class TestNextcloudWebDAVClientHelperExtractTelTypes:
         """
         Test that _extract_tel_types handles whitespace in type values.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         key = "TEL;TYPE= work , cell :123456789"
@@ -1117,8 +1031,7 @@ class TestNextcloudWebDAVClientHelperExtractTelTypes:
         """
         Test that _extract_tel_types handles flag-style parameters.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         key = "TEL;HOME:123456789"
@@ -1131,8 +1044,7 @@ class TestNextcloudWebDAVClientHelperExtractTelTypes:
         """
         Test that _extract_tel_types preserves malformed type values.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         key = "TEL;TYPE=home=work:123456789"
@@ -1145,8 +1057,7 @@ class TestNextcloudWebDAVClientHelperExtractTelTypes:
         """
         Test that _extract_tel_types returns an empty list for an invalid key.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         key = "INVALID_KEY"
@@ -1159,8 +1070,7 @@ class TestNextcloudWebDAVClientHelperExtractTelTypes:
         """
         Test that _extract_tel_types handles a key with no parameters.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         key = "TEL:123456789"
@@ -1173,8 +1083,7 @@ class TestNextcloudWebDAVClientHelperExtractTelTypes:
         """
         Test that _extract_tel_types returns an empty list when key is None.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         key = None
@@ -1187,8 +1096,7 @@ class TestNextcloudWebDAVClientHelperExtractTelTypes:
         """
         Test that _extract_tel_types returns an empty list when key is an empty string.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         key = ""
@@ -1201,8 +1109,7 @@ class TestNextcloudWebDAVClientHelperExtractTelTypes:
         """
         Test that _extract_tel_types skips processing when a parameter is empty.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         key = "TEL;TYPE=work;:123456789"
@@ -1215,8 +1122,7 @@ class TestNextcloudWebDAVClientHelperExtractTelTypes:
         """
         Test that _extract_tel_types skips processing when a parameter is whitespace.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         key = "TEL;TYPE=work; ;:123456789"
@@ -1226,7 +1132,7 @@ class TestNextcloudWebDAVClientHelperExtractTelTypes:
         assert types == ["work"]
 
 
-class TestNextcloudWebDAVClientHelperUnfoldLines:
+class TestNextcloudWebDAVClientHelperUnfoldLines(NoSocketsTests):
     """
     Test cases for the NextcloudWebDAVClient._unfold_lines method.
     """
@@ -1235,8 +1141,7 @@ class TestNextcloudWebDAVClientHelperUnfoldLines:
         """
         Test that _unfold_lines unfolds lines with continuation.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         lines = ["TEL;TYPE=work:123456789", " 456"]
@@ -1250,8 +1155,7 @@ class TestNextcloudWebDAVClientHelperUnfoldLines:
         """
         Test that _unfold_lines unfolds lines with multiple continuations.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         lines = ["TEL;TYPE=work:123", " 456", " 789"]
@@ -1265,8 +1169,7 @@ class TestNextcloudWebDAVClientHelperUnfoldLines:
         """
         Test that _unfold_lines skips empty lines.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         lines = ["TEL;TYPE=work:123456789", "", " 456"]
@@ -1280,8 +1183,7 @@ class TestNextcloudWebDAVClientHelperUnfoldLines:
         """
         Test that _unfold_lines handles lines without continuation.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         lines = ["TEL;TYPE=work:123456789"]
@@ -1295,8 +1197,7 @@ class TestNextcloudWebDAVClientHelperUnfoldLines:
         """
         Test that _unfold_lines unfolds lines with non-TEL properties.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         lines = ["FN:John Doe", " TEL;TYPE=work:123456789"]
@@ -1310,8 +1211,7 @@ class TestNextcloudWebDAVClientHelperUnfoldLines:
         """
         Test that _unfold_lines preserves whitespace in non-TEL properties.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         lines = ["FN:John", " Doe"]
@@ -1325,8 +1225,7 @@ class TestNextcloudWebDAVClientHelperUnfoldLines:
         """
         Test that _unfold_lines handles lines with tabs as continuation.
 
-        :return:
-        :rtype:
+        :return: None
         """
 
         lines = ["TEL;TYPE=work:123", "\t456"]
@@ -1337,16 +1236,16 @@ class TestNextcloudWebDAVClientHelperUnfoldLines:
         assert unfolded == ["TEL;TYPE=work:123456"]
 
 
-class TestMain:
+class TestMain(NoSocketsTests):
     """Test cases for the main function."""
 
     def test_help_lists_cli_options(self, monkeypatch, capsys):
         """
-        The help output documents the settings and output CLI options.
+        Test that the help output lists the CLI options.
 
-        :param monkeypatch:
-        :param capsys:
-        :return:
+        :param monkeypatch: The pytest monkeypatch fixture for modifying sys.argv.
+        :param capsys: The pytest capsys fixture for capturing stdout and stderr.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1375,11 +1274,11 @@ class TestMain:
         self, mock_client_class, monkeypatch
     ):
         """
-        CLI paths are passed to the Nextcloud WebDAV client.
+        Test that the CLI paths for settings and output are correctly passed to the client.
 
-        :param mock_client_class:
-        :param monkeypatch:
-        :return:
+        :param mock_client_class: The mocked NextcloudWebDAVClient class.
+        :param monkeypatch: The pytest monkeypatch fixture for modifying sys.argv.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1406,11 +1305,11 @@ class TestMain:
     @patch("nextcloud_contacts_to_gequdio.nextcloud_to_gequdio.NextcloudWebDAVClient")
     def test_omits_unprovided_cli_path(self, mock_client_class, monkeypatch):
         """
-        A missing CLI path remains None and is omitted from client arguments.
+        Test that a missing CLI path remains None and is omitted from client arguments.
 
-        :param mock_client_class:
-        :param monkeypatch:
-        :return:
+        :param mock_client_class: The mocked NextcloudWebDAVClient class.
+        :param monkeypatch: The pytest monkeypatch fixture for modifying sys.argv.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1442,8 +1341,8 @@ class TestMain:
         """
         Test that main executes successfully with valid settings and contacts.
 
-        :param mock_client_class:
-        :return:
+        :param mock_client_class: The mocked NextcloudWebDAVClient class.
+        :return: None
         """
 
         mock_client = MagicMock()
@@ -1468,8 +1367,8 @@ class TestMain:
         """
         Test that main initializes the NextcloudWebDAVClient with the correct settings path.
 
-        :param mock_client_class:
-        :return:
+        :param mock_client_class: The mocked NextcloudWebDAVClient class.
+        :return: None
         """
 
         mock_client_class.return_value.download_all_contacts.return_value = []
@@ -1496,10 +1395,10 @@ class TestMain:
         """
         Test that client initialization errors are propagated.
 
-        :param mock_client_class:
-        :param error:
-        :param message:
-        :return:
+        :param mock_client_class: The mocked NextcloudWebDAVClient class.
+        :param error: The error to be raised by the client.
+        :param message: The expected error message.
+        :return: None
         """
 
         mock_client_class.side_effect = error
@@ -1518,8 +1417,8 @@ class TestMain:
         """
         Test that an empty contact list is still written.
 
-        :param mock_client_class:
-        :return:
+        :param mock_client_class: The mocked NextcloudWebDAVClient class.
+        :return: None
         """
 
         mock_client = MagicMock()
@@ -1539,8 +1438,8 @@ class TestMain:
         """
         Test that the output path comes from the initialized client.
 
-        :param mock_client_class:
-        :return:
+        :param mock_client_class: The mocked NextcloudWebDAVClient class.
+        :return: None
         """
 
         mock_client_class.return_value.download_all_contacts.return_value = []
@@ -1552,7 +1451,7 @@ class TestMain:
         )
 
 
-class TestEnsureHttpsScheme:
+class TestNextcloudWebDAVClientEnsureHttpsScheme(NoSocketsTests):
     """
     Test cases for NextcloudWebDAVClient.ensure_https_scheme.
     """
@@ -1562,8 +1461,8 @@ class TestEnsureHttpsScheme:
         """
         Test that ensure_https_scheme returns an empty string when the URL is None or empty.
 
-        :param url:
-        :return:
+        :param url: The URL to be checked.
+        :return: None
         """
 
         assert NextcloudWebDAVClient.ensure_https_scheme(url) == ""
@@ -1580,9 +1479,9 @@ class TestEnsureHttpsScheme:
         """
         Test that ensure_https_scheme assumes https for URLs without a scheme.
 
-        :param url:
-        :param expected:
-        :return:
+        :param url: The URL to be checked.
+        :param expected: The expected result after ensuring the HTTPS scheme.
+        :return: None
         """
 
         assert NextcloudWebDAVClient.ensure_https_scheme(url) == expected
@@ -1600,8 +1499,8 @@ class TestEnsureHttpsScheme:
         """
         Test that ensure_https_scheme preserves URLs with existing schemes.
 
-        :param url:
-        :return:
+        :param url: The URL to be checked.
+        :return: None
         """
 
         assert NextcloudWebDAVClient.ensure_https_scheme(url) == url
@@ -1610,7 +1509,7 @@ class TestEnsureHttpsScheme:
         """
         Test that ensure_https_scheme trims whitespace from an existing scheme.
 
-        :return:
+        :return: None
         """
 
         assert (
@@ -1630,9 +1529,9 @@ class TestEnsureHttpsScheme:
         """
         Test that ensure_https_scheme prefixes malformed or scheme-less URLs with https.
 
-        :param url:
-        :param expected:
-        :return:
+        :param url: The URL to be checked.
+        :param expected: The expected result after ensuring the HTTPS scheme.
+        :return: None
         """
 
         assert NextcloudWebDAVClient.ensure_https_scheme(url) == expected

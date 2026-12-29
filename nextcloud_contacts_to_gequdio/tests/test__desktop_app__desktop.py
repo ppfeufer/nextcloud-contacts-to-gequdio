@@ -1,5 +1,5 @@
 """
-Test cases for the desktop application configuration paths.
+Test cases for the nextcloud-contacts-to-gequdio.desktop_app.desktop module.
 """
 
 # Standard Library
@@ -24,11 +24,12 @@ from nextcloud_contacts_to_gequdio.desktop_app.desktop import (
     MainWindow,
     main,
 )
+from nextcloud_contacts_to_gequdio.tests import NoSocketsTests
 
 DESKTOP_MODULE_PATH = Path(__file__).parents[1] / "desktop_app" / "desktop.py"
 
 
-class TestDesktopDependencyHandling:
+class TestDesktopModuleLoading(NoSocketsTests):
     """
     Test cases for desktop module dependency handling.
     """
@@ -37,7 +38,7 @@ class TestDesktopDependencyHandling:
         """
         The desktop module loads normally when PySide6 is available.
 
-        :return:
+        :return: None
         """
 
         namespace = runpy.run_path(str(DESKTOP_MODULE_PATH), run_name="desktop_test")
@@ -49,15 +50,24 @@ class TestDesktopDependencyHandling:
         self, monkeypatch
     ):
         """
-        A missing PySide6 package exits with installation guidance.
+        Test that a missing PySide6 package exits with installation guidance.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :return: None
         """
 
         original_import = builtins.__import__
 
         def import_without_pyside6(name, *args, **kwargs):
+            """
+            Test the import function with PySide6 unavailable.
+
+            :param name: Name of the module being imported.
+            :param args: Positional arguments passed to the import function.
+            :param kwargs: Keyword arguments passed to the import function.
+            :return: The result of the original import function if the module is not PySide6.
+            """
+
             if name == "PySide6" or name.startswith("PySide6."):
                 raise ImportError("PySide6 is unavailable")
 
@@ -82,16 +92,25 @@ class TestDesktopDependencyHandling:
         self, monkeypatch, missing_module
     ):
         """
-        A missing or incomplete PySide6 installation is handled consistently.
+        Test that a missing Qt component triggers installation guidance.
 
-        :param monkeypatch:
-        :param missing_module:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :param missing_module: The specific PySide6 module that is missing.
+        :return: None
         """
 
         original_import = builtins.__import__
 
         def import_with_missing_component(name, *args, **kwargs):
+            """
+            Test the import function with a specific PySide6 component unavailable.
+
+            :param name: Name of the module being imported.
+            :param args: Positional arguments passed to the import function.
+            :param kwargs: Keyword arguments passed to the import function.
+            :return: The result of the original import function if the module is not the missing component.
+            """
+
             if name == missing_module:
                 raise ImportError(f"No module named '{missing_module}'")
 
@@ -110,18 +129,18 @@ class TestDesktopDependencyHandling:
         assert isinstance(exc_info.value.__cause__, ImportError)
 
 
-class TestDesktopConfigDir:
+class TestDesktopConfigConfigDir(NoSocketsTests):
     """
     Test cases for desktop_config_dir.
     """
 
     def test_uses_appdata_directory_on_windows(self, monkeypatch, tmp_path):
         """
-        Windows uses APPDATA as the base configuration directory.
+        Test that the configuration directory uses the APPDATA path on Windows.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         appdata = tmp_path / "Roaming"
@@ -132,11 +151,11 @@ class TestDesktopConfigDir:
 
     def test_falls_back_to_user_profile_on_windows(self, monkeypatch, tmp_path):
         """
-        Windows uses the user profile when APPDATA is not set.
+        Test that the configuration directory falls back to the user profile on Windows when APPDATA is not set.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         monkeypatch.setattr(sys, "platform", "win32")
@@ -152,11 +171,11 @@ class TestDesktopConfigDir:
 
     def test_uses_application_support_directory_on_macos(self, monkeypatch, tmp_path):
         """
-        macOS uses Application Support in the user's home directory.
+        Test that the configuration directory uses the Application Support path on macOS.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         monkeypatch.setattr(sys, "platform", "darwin")
@@ -176,11 +195,11 @@ class TestDesktopConfigDir:
 
     def test_uses_xdg_config_home_on_linux(self, monkeypatch, tmp_path):
         """
-        Linux uses XDG_CONFIG_HOME when it is set.
+        Test that the configuration directory uses XDG_CONFIG_HOME on Linux when it is set.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         xdg_config_home = tmp_path / "xdg-config"
@@ -194,11 +213,11 @@ class TestDesktopConfigDir:
 
     def test_falls_back_to_dot_config_on_linux(self, monkeypatch, tmp_path):
         """
-        Linux uses ~/.config when XDG_CONFIG_HOME is not set.
+        Test that the configuration directory falls back to ~/.config on Linux when XDG_CONFIG_HOME is not set.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         monkeypatch.setattr(sys, "platform", "linux")
@@ -216,10 +235,10 @@ class TestDesktopConfigDir:
         self, monkeypatch
     ):
         """
-        An explicitly empty XDG_CONFIG_HOME is preserved as set.
+        Test that an explicitly empty XDG_CONFIG_HOME is preserved as set.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :return: None
         """
 
         monkeypatch.setattr(sys, "platform", "linux")
@@ -228,18 +247,18 @@ class TestDesktopConfigDir:
         assert DesktopConfig.config_dir() == Path("nextcloud-contacts-to-gequdio")
 
 
-class TestApplicationIcon:
+class TestDesktopResourcesApplicationIcon(NoSocketsTests):
     """
     Test cases for application icon discovery.
     """
 
     def test_uses_bundled_icon_before_source_icon(self, monkeypatch, tmp_path):
         """
-        A bundled icon is preferred when both locations contain an icon.
+        Test that the bundled icon is used before the source icon when both are available.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         bundled_dir = tmp_path / "bundle"
@@ -272,11 +291,11 @@ class TestApplicationIcon:
         self, monkeypatch, tmp_path
     ):
         """
-        The source icon is used when the bundled icon is absent.
+        Test that the source icon is used when the bundled icon is absent.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         bundled_dir = tmp_path / "bundle"
@@ -301,11 +320,11 @@ class TestApplicationIcon:
         self, monkeypatch, tmp_path
     ):
         """
-        An empty MEIPASS value does not add a bundled icon candidate.
+        Test that the bundled icon is ignored when MEIPASS is empty.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         source_dir = tmp_path / "source" / "desktop_app"
@@ -325,11 +344,11 @@ class TestApplicationIcon:
 
     def test_ignores_icon_candidate_that_is_a_directory(self, monkeypatch, tmp_path):
         """
-        A directory with the icon name is not treated as an icon file.
+        Test that an icon candidate that is a directory is ignored.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         source_dir = tmp_path / "source" / "desktop_app"
@@ -348,11 +367,11 @@ class TestApplicationIcon:
 
     def test_returns_empty_icon_when_no_icon_file_exists(self, monkeypatch, tmp_path):
         """
-        No icon file produces an empty QIcon.
+        Test that an empty icon is returned when no icon file exists.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         source_dir = tmp_path / "source" / "desktop_app"
@@ -369,18 +388,18 @@ class TestApplicationIcon:
         qicon.assert_called_once_with()
 
 
-class TestSelectOutputFile:
+class TestDesktopDialogsSelectOutputFile(NoSocketsTests):
     """
     Test cases for output-file selection.
     """
 
     def test_returns_selected_path_from_zenity(self, monkeypatch, tmp_path):
         """
-        Zenity returns a selected output path on Linux.
+        Test that Zenity returns a selected output path on Linux.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         selected = str(tmp_path / "contacts.xml")
@@ -402,10 +421,10 @@ class TestSelectOutputFile:
 
     def test_returns_none_when_zenity_is_cancelled(self, monkeypatch):
         """
-        Canceling Zenity returns no output path.
+        Test that None is returned when Zenity is cancelled.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :return: None
         """
 
         monkeypatch.setattr(sys, "platform", "linux")
@@ -426,10 +445,10 @@ class TestSelectOutputFile:
 
     def test_ignores_empty_zenity_output(self, monkeypatch):
         """
-        An empty successful Zenity response is treated as cancellation.
+        Test that an empty Zenity output is treated as cancellation.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :return: None
         """
 
         monkeypatch.setattr(sys, "platform", "linux")
@@ -452,11 +471,11 @@ class TestSelectOutputFile:
         self, monkeypatch, tmp_path
     ):
         """
-        KDialog is used when Zenity is unavailable.
+        Test that KDialog is used when Zenity is unavailable.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         selected = str(tmp_path / "contacts.xml")
@@ -479,10 +498,10 @@ class TestSelectOutputFile:
 
     def test_returns_none_when_kdialog_is_cancelled(self, monkeypatch):
         """
-        Canceling KDialog returns no output path.
+        Test that None is returned when KDialog is cancelled.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :return: None
         """
 
         monkeypatch.setattr(sys, "platform", "linux")
@@ -505,11 +524,11 @@ class TestSelectOutputFile:
         self, monkeypatch, tmp_path
     ):
         """
-        The Qt save dialog is used if Linux native dialogs are unavailable.
+        Test that the Qt save dialog is used when Linux native dialogs are unavailable.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         selected = str(tmp_path / "contacts.xml")
@@ -529,11 +548,11 @@ class TestSelectOutputFile:
 
     def test_returns_none_when_qt_dialog_is_cancelled(self, monkeypatch, tmp_path):
         """
-        Canceling the Qt save dialog returns no output path.
+        Test that None is returned when the Qt save dialog is cancelled.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         parent = object()
@@ -551,11 +570,11 @@ class TestSelectOutputFile:
 
     def test_returns_selected_path_from_windows_dialog(self, monkeypatch, tmp_path):
         """
-        The native Windows save dialog returns the selected file.
+        Test that the selected file path is returned when using the native Windows save dialog.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         selected = str(tmp_path / "contacts.xml")
@@ -603,11 +622,11 @@ class TestSelectOutputFile:
 
     def test_returns_none_when_windows_dialog_is_cancelled(self, monkeypatch, tmp_path):
         """
-        Canceling the native Windows save dialog returns no path.
+        Test that None is returned when the native Windows save dialog is cancelled.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying imports.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         monkeypatch.setattr(sys, "platform", "win32")
@@ -631,17 +650,17 @@ class TestSelectOutputFile:
         assert DesktopDialogs.select_output_file(object()) is None
 
 
-class TestExportWorker:
+class TestExportWorkerInit(NoSocketsTests):
     """
-    Test cases for ExportWorker.
+    Test cases for ExportWorker initialization.
     """
 
     def test_stores_settings_and_output_paths(self, tmp_path):
         """
-        The worker retains the settings and output paths.
+        Test that the ExportWorker stores the provided settings and output paths correctly.
 
-        :param tmp_path:
-        :return:
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         settings_path = tmp_path / "settings.ini"
@@ -652,12 +671,18 @@ class TestExportWorker:
         assert worker.settings_path == settings_path
         assert worker.output_path == output_path
 
+
+class TestExportWorkerRun(NoSocketsTests):
+    """
+    Test cases for ExportWorker.run.
+    """
+
     def test_exports_contacts_and_reports_success(self, tmp_path):
         """
-        A successful download and XML creation emits the result and contact count.
+        Test that a successful download and XML creation emits the result and contact count.
 
-        :param tmp_path:
-        :return:
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         settings_path = tmp_path / "settings.ini"
@@ -691,10 +716,10 @@ class TestExportWorker:
 
     def test_reports_success_when_no_contacts_are_found(self, tmp_path):
         """
-        An empty contact list is exported successfully and reports zero contacts.
+        Test that an empty contact list is exported successfully and reports zero contacts.
 
-        :param tmp_path:
-        :return:
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         settings_path = tmp_path / "settings.ini"
@@ -720,10 +745,10 @@ class TestExportWorker:
 
     def test_reports_download_failure(self, tmp_path):
         """
-        A contact download exception is reported as a worker failure.
+        Test that a contact download exception is reported as a worker failure.
 
-        :param tmp_path:
-        :return:
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         settings_path = tmp_path / "settings.ini"
@@ -746,10 +771,10 @@ class TestExportWorker:
 
     def test_reports_xml_creation_failure(self, tmp_path):
         """
-        An XML creation exception is reported as a worker failure.
+        Test that an XML creation exception is reported as a worker failure.
 
-        :param tmp_path:
-        :return:
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :return: None
         """
 
         settings_path = tmp_path / "settings.ini"
@@ -771,37 +796,21 @@ class TestExportWorker:
         finished.assert_not_called()
 
 
-@pytest.fixture(scope="module")
-def qapplication():
+class TestMainWindowInit(NoSocketsTests):
     """
-    Ensure a QApplication instance is available for the tests.
-
-    :return:
-    """
-
-    app = desktop_module.QApplication.instance()
-
-    if app is None:
-        app = desktop_module.QApplication([])
-
-    yield app
-
-
-class TestMainWindow:
-    """
-    Test cases for MainWindow behavior.
+    Test cases for MainWindow initialization.
     """
 
     def test_makes_window_with_default_controls(
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        The window initializes with the expected controls and default values.
+        Test that the window initializes with the expected controls and default values.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -826,19 +835,26 @@ class TestMainWindow:
         assert margins.right() == 25
         assert margins.bottom() == 25
         assert window.status.height() >= window.status.fontMetrics().height() * 3
-        frame_geometry = window.frameGeometry()
-        assert abs(frame_geometry.width() * 9 - frame_geometry.height() * 16) <= 9
+        fixed_geometry = window._fixed_geometry
+        assert fixed_geometry.width() > 0
+        assert fixed_geometry.height() > 0
+
+
+class TestMainWindowLoadSettings(NoSocketsTests):
+    """
+    Test cases for loading saved settings into the MainWindow controls.
+    """
 
     def test_loads_saved_settings_into_controls(
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        Saved settings populate the window controls.
+        Test that saved settings are correctly loaded into the window controls.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         settings_path = tmp_path / "settings.ini"
@@ -869,6 +885,14 @@ class TestMainWindow:
     def test_shows_notice_when_nextcloud_url_scheme_is_missing(
         self, monkeypatch, tmp_path, qapplication
     ):
+        """
+        Test that a notice is shown when the Nextcloud URL scheme is missing.
+
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
+        """
         monkeypatch.setattr(
             desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
         )
@@ -895,12 +919,12 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        A missing settings file leaves all default control values unchanged.
+        Test that default control values are left unchanged when the settings file is missing.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -922,12 +946,12 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        An ini file without the nextcloud section leaves defaults unchanged.
+        Test that default control values are left unchanged when the nextcloud section is missing.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         (tmp_path / "settings.ini").write_text("[other]\nkey=value\n", encoding="utf-8")
@@ -944,14 +968,20 @@ class TestMainWindow:
         assert window.addressbook.text() == "contacts"
         assert window.verify_ssl.isChecked()
 
+
+class TestMainWindowSaveSettings(NoSocketsTests):
+    """
+    Test cases for verifying that MainWindow correctly saves settings to the configuration file.
+    """
+
     def test_saves_current_settings(self, monkeypatch, tmp_path, qapplication):
         """
-        The current controls are written to the settings file.
+        Test that the current control values are correctly saved to the settings file.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -983,12 +1013,12 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        Saving settings preserves existing sections and options from the settings file.
+        Test that saving settings preserves existing sections and options from the settings file.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1019,12 +1049,12 @@ class TestMainWindow:
 
     def test_reports_save_failure(self, monkeypatch, tmp_path, qapplication):
         """
-        A settings write error is reported and save_settings returns false.
+        Test that a settings write error is reported and save_settings returns False.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1044,14 +1074,20 @@ class TestMainWindow:
         assert not window.save_settings()
         critical.assert_called_once_with(window, "Could not save settings", "disk full")
 
+
+class TestMainWindowExportContacts(NoSocketsTests):
+    """
+    Test cases for the export contacts functionality of the MainWindow class.
+    """
+
     def test_aborts_export_when_save_fails(self, monkeypatch, tmp_path, qapplication):
         """
-        The export process stops before selecting an output file when saving fails.
+        Test that the export process stops before selecting an output file when saving fails.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1074,12 +1110,12 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        Canceling the output dialog leaves export untouched and reports cancellation.
+        Test that canceling the output dialog leaves export untouched and reports cancellation.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1103,12 +1139,12 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        A selected path without XML extension is corrected and export starts.
+        Test that selecting an output path without an XML extension appends the extension and starts the export.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1151,12 +1187,12 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        A selected XML path is not given a second extension.
+        Test that selecting an output path with an existing XML extension does not append another extension and starts the export.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1185,7 +1221,22 @@ class TestMainWindow:
         worker_class.assert_called_once_with(window.settings_path, output_path)
         worker.start.assert_called_once_with()
 
+
+class TestMainWindowExportFinished(NoSocketsTests):
+    """
+    Test cases for the export_finished method of MainWindow.
+    """
+
     def test_reports_singular_export_status(self, monkeypatch, tmp_path, qapplication):
+        """
+        Test that the export_finished method correctly reports the creation of a single contact.
+
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
+        """
+
         monkeypatch.setattr(
             desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
         )
@@ -1202,9 +1253,24 @@ class TestMainWindow:
         assert window.export_button.isEnabled()
         assert window.save_button.isEnabled()
 
+
+class TestMainWindowExportFailed(NoSocketsTests):
+    """
+    Test cases for the export_failed method of MainWindow.
+    """
+
     def test_restores_controls_and_reports_failed_export(
         self, monkeypatch, tmp_path, qapplication
     ):
+        """
+        Test that the export_failed method restores the state of the controls and reports the failed export.
+
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
+        """
+
         monkeypatch.setattr(
             desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
         )
@@ -1231,6 +1297,15 @@ class TestMainWindow:
     def test_shows_empty_export_error_message_without_adding_text(
         self, monkeypatch, tmp_path, qapplication
     ):
+        """
+        Test that the export_failed method shows an empty export error message when no text is provided.
+
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
+        """
+
         monkeypatch.setattr(
             desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
         )
@@ -1251,6 +1326,15 @@ class TestMainWindow:
     def test_preserves_special_characters_in_export_error_message(
         self, monkeypatch, tmp_path, qapplication
     ):
+        """
+        Test that the export_failed method preserves special characters in the error message.
+
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
+        """
+
         monkeypatch.setattr(
             desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
         )
@@ -1268,16 +1352,23 @@ class TestMainWindow:
 
         critical.assert_called_once_with(window, "Export failed.", message)
 
+
+class TestMainWindowSetupMenuBar(NoSocketsTests):
+    """
+    Test cases for the setup of the menu bar in MainWindow.
+    """
+
     def test_skips_language_menu_when_no_available_locales(
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        No language menu or language button is created when no locales are available.
+        Test that the language menu and language button are skipped when no available locales exist.
+        No language menu or language button should be created when no locales are available.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1297,16 +1388,20 @@ class TestMainWindow:
         assert window.language_menu is None
         assert window.language_button is None
 
+
+class TestMainWindowShowFullScreen(NoSocketsTests):
+    """Test cases for MainWindowShowFullScreen."""
+
     def test_fullscreen_request_returns_window_to_normal_state(
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        A request for fullscreen leaves the fixed-size window in normal state.
+        Test that a fullscreen request returns the window to its normal state.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1328,12 +1423,12 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        Repeated fullscreen requests leave an already normal window unchanged.
+        Test that repeated fullscreen requests keep an already normal window in its normal state.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1353,15 +1448,22 @@ class TestMainWindow:
         assert not window.isFullScreen()
         assert not window.isMaximized()
 
+
+class TestMainWindowSetWindowState(NoSocketsTests):
+    """
+    Test cases for MainWindowSetWindowState.
+    """
+
     def test_maximized_request_returns_window_to_normal_state(
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        A maximized-window request leaves the fixed-size window in normal state.
+        Test that a maximized-window request returns the window to its normal state.
 
-        :param monkeypatch:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1384,12 +1486,12 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        Repeated maximized-window requests leave an already normal window unchanged.
+        Test that repeated maximized-window requests keep an already normal window in its normal state.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1413,10 +1515,12 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        A maximized-window request restores a minimized window to normal state.
+        Test that a minimized window restores to normal state when a maximized request is made.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1441,12 +1545,12 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        A fullscreen state request does not change the fixed-size window.
+        Test that a fullscreen state request does not change the fixed-size window.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1469,12 +1573,12 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        A maximized state request does not change the fixed-size window.
+        Test that a maximized state request does not change the fixed-size window.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1497,12 +1601,12 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        Combined fullscreen and maximized state requests remain in normal state.
+        Test that combined fullscreen and maximized state requests remain in normal state.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1529,12 +1633,12 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        A normal state request restores the fixed-size window to normal state.
+        Test that a normal state request restores the fixed-size window to normal state.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1559,12 +1663,12 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        A minimized state request is allowed for an otherwise fixed-size window.
+        Test that a minimized state request is allowed for an otherwise fixed-size window.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1584,14 +1688,22 @@ class TestMainWindow:
         assert not window.isFullScreen()
         assert not window.isMaximized()
 
+
+class TestMainWindowMouseDoubleClickEvent(NoSocketsTests):
+    """
+    Test cases for handling mouse double-click events on the main window.
+    """
+
     def test_double_click_event_is_ignored(self, monkeypatch, tmp_path, qapplication):
         """
-        A title-bar double-click event is ignored by the fixed-size window.
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        Test that a title-bar double-click event is ignored by the fixed-size window.
+
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
+
         monkeypatch.setattr(
             desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
         )
@@ -1610,12 +1722,14 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        Every title-bar double-click event is ignored without being accepted.
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        Test that every title-bar double-click event is ignored without being accepted.
+
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for testing.
+        :param qapplication: pytest fixture for the QApplication instance.
+        :return: None
         """
+
         monkeypatch.setattr(
             desktop_module.DesktopConfig, "config_dir", lambda: tmp_path
         )
@@ -1634,12 +1748,18 @@ class TestMainWindow:
         second_event.ignore.assert_called_once_with()
         second_event.accept.assert_not_called()
 
+
+class TestMain(NoSocketsTests):
+    """
+    Test cases for the main application startup and configuration.
+    """
+
     def test_starts_application_with_configured_window(self, monkeypatch):
         """
-        The application is configured, the window is shown, and the event loop starts.
+        Test that the application starts with the configured window and resources.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :return: None
         """
 
         app = Mock()
@@ -1683,11 +1803,11 @@ class TestMainWindow:
     @pytest.mark.parametrize("exit_code", [0, 1, 42])
     def test_passes_event_loop_exit_code_to_system_exit(self, monkeypatch, exit_code):
         """
-        Every event-loop exit code is passed to the process exit function.
+        Test that the event loop exit code is correctly passed to the system exit function.
 
-        :param monkeypatch:
-        :param exit_code:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param exit_code: The exit code returned by the application's event loop.
+        :return: None
         """
 
         app = Mock()
@@ -1709,10 +1829,10 @@ class TestMainWindow:
 
     def test_reports_window_creation_failure(self, monkeypatch):
         """
-        A failure to create the window prevents the event loop from starting.
+        Test that a failure to create the main window raises an exception and prevents the event loop from starting.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :return: None
         """
 
         app = Mock()
@@ -1735,16 +1855,22 @@ class TestMainWindow:
         app.exec.assert_not_called()
         desktop_module.sys.exit.assert_not_called()
 
+
+class TestMainWindowChangeEvent(NoSocketsTests):
+    """
+    Test cases for handling window state change events in the main window.
+    """
+
     def test_window_state_change_restores_fullscreen_window_geometry(
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        A fullscreen window-state change restores normal state and fixed geometry.
+        Test that a fullscreen window-state change restores the window's fixed geometry.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path for configuration directory.
+        :param qapplication: pytest fixture providing a QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1771,12 +1897,12 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        A maximized window-state change restores normal state and fixed geometry.
+        Test that a maximized window-state change restores normal state and fixed geometry.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path for configuration directory.
+        :param qapplication: pytest fixture providing a QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1803,12 +1929,12 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        A non-window-state event leaves geometry and window state unchanged.
+        Test that a non-window-state event leaves geometry and window state unchanged.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path for configuration directory.
+        :param qapplication: pytest fixture providing a QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1833,12 +1959,12 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        A normal window-state change does not redundantly restore cached geometry.
+        Test that a normal window-state change does not redundantly restore cached geometry.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path for configuration directory.
+        :param qapplication: pytest fixture providing a QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1864,12 +1990,12 @@ class TestMainWindow:
         self, monkeypatch, tmp_path, qapplication
     ):
         """
-        A fullscreen state change is normalized even when cached geometry is missing.
+        Test that a fullscreen state change is normalized even when cached geometry is missing.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :param qapplication:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path for configuration directory.
+        :param qapplication: pytest fixture providing a QApplication instance.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1893,17 +2019,17 @@ class TestMainWindow:
         set_geometry.assert_not_called()
 
 
-class TestLatestChangelog:
+class TestDesktopResourcesLatestChangelog(NoSocketsTests):
     """
     Test cases for latest changelog discovery.
     """
 
     def test_returns_empty_release_when_changelog_is_missing(self, monkeypatch):
         """
-        No changelog path produces an empty release date and note list.
+        Test that no changelog path produces an empty release date and note list.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1914,11 +2040,11 @@ class TestLatestChangelog:
 
     def test_parses_current_version_when_changelog_exists(self, monkeypatch, tmp_path):
         """
-        An existing changelog is parsed with the package version.
+        Test that an existing changelog is parsed with the package version.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path for configuration directory.
+        :return: None
         """
 
         changelog = tmp_path / "CHANGELOG.md"
@@ -1943,11 +2069,11 @@ class TestLatestChangelog:
         self, monkeypatch, tmp_path
     ):
         """
-        A parsed result with sections and no date is returned unchanged.
+        Test that a parsed result with sections and no date is returned unchanged.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path for configuration directory.
+        :return: None
         """
 
         changelog = tmp_path / "CHANGELOG.md"
@@ -1967,10 +2093,10 @@ class TestLatestChangelog:
 
     def test_does_not_parse_when_changelog_path_is_missing(self, monkeypatch):
         """
-        The release parser is not invoked when no changelog path is available.
+        Test that the release parser is not invoked when no changelog path is available.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -1984,17 +2110,17 @@ class TestLatestChangelog:
         parser_class.assert_not_called()
 
 
-class TestShowAboutDialog:
+class TestDesktopDialogsShowAboutDialog(NoSocketsTests):
     """
     Test cases for the About dialog.
     """
 
     def test_builds_dialog_with_release_information(self, monkeypatch):
         """
-        The dialog includes application details and formatted release notes.
+        Test that the dialog includes application details and formatted release notes.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :return: None
         """
 
         parent = object()
@@ -2068,10 +2194,10 @@ class TestShowAboutDialog:
 
     def test_omits_release_details_when_no_sections_exist(self, monkeypatch):
         """
-        The changelog heading is omitted when the parser returns no sections.
+        Test that the changelog heading is omitted when the parser returns no sections.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :return: None
         """
 
         dialog = Mock()
@@ -2102,10 +2228,10 @@ class TestShowAboutDialog:
 
     def test_omits_release_date_when_date_is_empty(self, monkeypatch):
         """
-        The release heading excludes parentheses when no date is available.
+        Test that the release heading excludes parentheses when no date is available.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :return: None
         """
 
         dialog = Mock()
@@ -2138,10 +2264,10 @@ class TestShowAboutDialog:
 
     def test_escapes_dynamic_content_in_browser_html(self, monkeypatch):
         """
-        Version, date, section names, notes, and URLs are HTML-escaped.
+        Test that version, date, section names, notes, and URLs are HTML-escaped.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :return: None
         """
 
         dialog = Mock()
@@ -2183,27 +2309,27 @@ class TestShowAboutDialog:
         assert "<date>" not in html
 
 
-class TestReadSavedLanguage:
+class TestDesktopConfigReadSavedLanguage(NoSocketsTests):
     """
     Test cases for reading the persisted desktop language.
     """
 
     def test_returns_english_when_settings_file_is_missing(self, tmp_path):
         """
-        A missing settings file uses English as the default language.
+        Test that the default language is English when the settings file is missing.
 
-        :param tmp_path:
-        :return:
+        :param tmp_path: Temporary path provided by pytest for creating test files.
+        :return: None
         """
 
         assert DesktopConfig.read_saved_language(tmp_path / "settings.ini") == "en"
 
     def test_returns_persisted_locale(self, tmp_path):
         """
-        A configured desktop language is returned unchanged after trimming.
+        Test that a configured desktop language is returned unchanged after trimming.
 
-        :param tmp_path:
-        :return:
+        :param tmp_path: Temporary path provided by pytest for creating test files.
+        :return: None
         """
 
         settings_path = tmp_path / "settings.ini"
@@ -2213,10 +2339,10 @@ class TestReadSavedLanguage:
 
     def test_trims_persisted_locale_whitespace(self, tmp_path):
         """
-        Surrounding whitespace is removed from the persisted locale.
+        Test that surrounding whitespace is removed from the persisted locale.
 
-        :param tmp_path:
-        :return:
+        :param tmp_path: Temporary path provided by pytest for creating test files.
+        :return: None
         """
 
         settings_path = tmp_path / "settings.ini"
@@ -2237,11 +2363,11 @@ class TestReadSavedLanguage:
         self, tmp_path, settings_contents
     ):
         """
-        Missing, absent, or blank desktop locale values use English.
+        Test that English is returned when the desktop locale is missing or empty.
 
-        :param tmp_path:
-        :param settings_contents:
-        :return:
+        :param tmp_path: Temporary path provided by pytest for creating test files.
+        :param settings_contents: Contents to write to the settings file for the test.
+        :return: None
         """
 
         settings_path = tmp_path / "settings.ini"
@@ -2250,17 +2376,17 @@ class TestReadSavedLanguage:
         assert DesktopConfig.read_saved_language(settings_path) == "en"
 
 
-class TestSaveSavedLanguage:
+class TestDesktopConfigSaveSavedLanguage(NoSocketsTests):
     """
     Test cases for persisting the desktop language.
     """
 
     def test_creates_settings_file_with_locale(self, tmp_path):
         """
-        A missing settings file is created with the desktop language section.
+        Test that a missing settings file is created with the desktop language section.
 
-        :param tmp_path:
-        :return:
+        :param tmp_path: Temporary path provided by pytest for creating test files.
+        :return: None
         """
 
         settings_path = tmp_path / "nested" / "settings.ini"
@@ -2271,10 +2397,10 @@ class TestSaveSavedLanguage:
 
     def test_updates_existing_locale(self, tmp_path):
         """
-        An existing desktop locale is replaced by the selected locale.
+        Test that an existing desktop locale is replaced by the selected locale.
 
-        :param tmp_path:
-        :return:
+        :param tmp_path: Temporary path provided by pytest for creating test files.
+        :return: None
         """
 
         settings_path = tmp_path / "settings.ini"
@@ -2285,10 +2411,10 @@ class TestSaveSavedLanguage:
 
     def test_preserves_existing_sections_and_options(self, tmp_path):
         """
-        Saving a language leaves other settings and sections unchanged.
+        Test that existing sections and options are preserved when saving the desktop language.
 
-        :param tmp_path:
-        :return:
+        :param tmp_path: Temporary path provided by pytest for creating test files.
+        :return: None
         """
 
         settings_path = tmp_path / "settings.ini"
@@ -2306,10 +2432,10 @@ class TestSaveSavedLanguage:
 
     def test_replaces_existing_desktop_options(self, tmp_path):
         """
-        Saving a locale updates the language while preserving desktop options.
+        Test that saving a locale updates the language while preserving desktop options.
 
-        :param tmp_path:
-        :return:
+        :param tmp_path: Temporary path provided by pytest for creating test files.
+        :return: None
         """
 
         settings_path = tmp_path / "settings.ini"
@@ -2326,10 +2452,10 @@ class TestSaveSavedLanguage:
 
     def test_saves_empty_locale_name(self, tmp_path):
         """
-        An empty locale value is persisted as an empty desktop setting.
+        Test that an empty locale value is persisted as an empty desktop setting.
 
-        :param tmp_path:
-        :return:
+        :param tmp_path: Temporary path provided by pytest for creating test files.
+        :return: None
         """
 
         settings_path = tmp_path / "settings.ini"
@@ -2340,17 +2466,17 @@ class TestSaveSavedLanguage:
         assert config["desktop"]["language"] == ""
 
 
-class TestLocaleFlagPath:
+class TestDesktopResourcesLocaleFlagPath(NoSocketsTests):
     """
     Test cases for locale flag icon discovery.
     """
 
     def test_returns_none_when_locale_has_no_territory(self, monkeypatch):
         """
-        Locale identifiers without a mapped territory have no flag candidate.
+        Test that locale identifiers without a mapped territory have no flag candidate.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :return: None
         """
 
         monkeypatch.setattr(desktop_module.L10n, "locale_territory", lambda locale: "")
@@ -2361,11 +2487,11 @@ class TestLocaleFlagPath:
         self, monkeypatch, tmp_path
     ):
         """
-        A source flag matching the normalized locale identifier is returned.
+        Test that a source flag matching the normalized locale identifier is returned.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for creating test files.
+        :return: None
         """
 
         source_dir = tmp_path / "desktop_app"
@@ -2382,11 +2508,11 @@ class TestLocaleFlagPath:
 
     def test_prefers_bundled_exact_flag_over_source_flag(self, monkeypatch, tmp_path):
         """
-        A bundled exact flag is preferred when source and bundled copies exist.
+        Test that a bundled exact flag is preferred when source and bundled copies exist.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for creating test files.
+        :return: None
         """
 
         bundled_dir = tmp_path / "bundle"
@@ -2416,11 +2542,11 @@ class TestLocaleFlagPath:
 
     def test_returns_source_territory_fallback_flag(self, monkeypatch, tmp_path):
         """
-        The territory code is used when no exact locale flag exists.
+        Test that the territory code is used when no exact locale flag exists.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for creating test files.
+        :return: None
         """
 
         source_dir = tmp_path / "desktop_app"
@@ -2437,11 +2563,11 @@ class TestLocaleFlagPath:
 
     def test_returns_source_base_language_fallback_flag(self, monkeypatch, tmp_path):
         """
-        The base language code is used after territory fallback fails.
+        Test that the base language code is used after territory fallback fails.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for creating test files.
+        :return: None
         """
 
         source_dir = tmp_path / "desktop_app"
@@ -2458,11 +2584,11 @@ class TestLocaleFlagPath:
 
     def test_ignores_directory_with_flag_name(self, monkeypatch, tmp_path):
         """
-        A directory named like a flag is not returned as an icon file.
+        Test that a directory named like a flag is not returned as an icon file.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for creating test files.
+        :return: None
         """
 
         source_dir = tmp_path / "desktop_app"
@@ -2478,11 +2604,11 @@ class TestLocaleFlagPath:
 
     def test_returns_none_when_no_flag_candidate_exists(self, monkeypatch, tmp_path):
         """
-        Missing exact and fallback flags produce no result.
+        Test that missing exact and fallback flags produce no result.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for creating test files.
+        :return: None
         """
 
         source_dir = tmp_path / "desktop_app"
@@ -2497,11 +2623,11 @@ class TestLocaleFlagPath:
 
     def test_returns_bundled_territory_fallback_flag(self, monkeypatch, tmp_path):
         """
-        Bundled fallback candidates are checked when no exact locale flag exists.
+        Test that bundled fallback candidates are checked when no exact locale flag exists.
 
-        :param monkeypatch:
-        :param tmp_path:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :param tmp_path: Temporary path provided by pytest for creating test files.
+        :return: None
         """
 
         bundled_dir = tmp_path / "bundle"
@@ -2527,17 +2653,17 @@ class TestLocaleFlagPath:
         assert DesktopResources.locale_flag_path("de-AT") == bundled_flag
 
 
-class TestCreateLanguageAction:
+class TestMainWindowCreateLanguageAction(NoSocketsTests):
     """
     Test cases for creating checkable language menu actions.
     """
 
     def test_creates_checkable_action_with_locale_label(self, monkeypatch):
         """
-        A language action is checkable and displays the locale label.
+        Test that a language action is checkable and displays the locale label.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :return: None
         """
 
         action = Mock()
@@ -2560,10 +2686,10 @@ class TestCreateLanguageAction:
 
     def test_sets_locale_flag_icon_when_flag_exists(self, monkeypatch):
         """
-        An existing locale flag becomes the action icon.
+        Test that an existing locale flag becomes the action icon.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :return: None
         """
 
         action = Mock()
@@ -2587,10 +2713,10 @@ class TestCreateLanguageAction:
 
     def test_hides_icon_when_no_locale_flag_exists(self, monkeypatch):
         """
-        A locale without a flag suppresses icon display in the menu.
+        Test that a locale without a flag suppresses icon display in the menu.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :return: None
         """
 
         action = Mock()
@@ -2608,10 +2734,10 @@ class TestCreateLanguageAction:
 
     def test_triggered_action_selects_the_locale(self, monkeypatch):
         """
-        Triggering the action switches to the locale passed during creation.
+        Test that triggering the action switches to the locale passed during creation.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: pytest monkeypatch fixture for modifying attributes.
+        :return: None
         """
 
         action = Mock()
@@ -2630,16 +2756,16 @@ class TestCreateLanguageAction:
         window.select_language.assert_called_once_with("uk-UA")
 
 
-class TestSetLanguageActionChecked:
+class TestMainWindowSetLanguageActionChecked(NoSocketsTests):
     """
     Test cases for synchronizing language menu action state.
     """
 
     def test_checks_only_the_selected_locale_action(self):
         """
-        The matching locale is checked and all other locale actions are unchecked.
+        Test that the matching locale is checked and all other locale actions are unchecked.
 
-        :return:
+        :return: None
         """
 
         english_action = Mock()
@@ -2658,9 +2784,9 @@ class TestSetLanguageActionChecked:
 
     def test_uses_locale_identifier_when_display_label_is_missing(self):
         """
-        An action without a configured label falls back to its locale identifier.
+        Test that an action without a configured label falls back to its locale identifier.
 
-        :return:
+        :return: None
         """
 
         action = Mock()
@@ -2676,9 +2802,9 @@ class TestSetLanguageActionChecked:
 
     def test_accepts_no_language_actions(self):
         """
-        A window without language actions performs no updates.
+        Test that a window without language actions performs no updates.
 
-        :return:
+        :return: None
         """
 
         window = SimpleNamespace(
@@ -2690,9 +2816,9 @@ class TestSetLanguageActionChecked:
 
     def test_accepts_missing_language_action_collections(self):
         """
-        Missing action collections are treated as having no actions.
+        Test that missing action collections are treated as having no actions.
 
-        :return:
+        :return: None
         """
 
         window = SimpleNamespace()
@@ -2701,9 +2827,9 @@ class TestSetLanguageActionChecked:
 
     def test_updates_all_actions_for_empty_locale_name(self):
         """
-        An empty locale selection leaves every action unchecked but updates text.
+        Test that an empty locale selection leaves every action unchecked but updates text.
 
-        :return:
+        :return: None
         """
 
         french_action = Mock()
@@ -2721,16 +2847,16 @@ class TestSetLanguageActionChecked:
         spanish_action.setText.assert_called_once_with("Español")
 
 
-class TestShowClampedMenu:
+class TestMainWindowShowClampedMenu(NoSocketsTests):
     """
     Test cases for displaying menus inside the main window.
     """
 
     def test_executes_menu_at_button_position_without_overflow(self):
         """
-        A menu already inside the window keeps the button position.
+        Test that a menu already inside the window keeps the button position.
 
-        :return:
+        :return: None
         """
 
         position = Mock()
@@ -2755,9 +2881,9 @@ class TestShowClampedMenu:
 
     def test_clamps_menu_position_to_window_left_edge(self):
         """
-        A menu extending left of the window is moved to the left boundary.
+        Test that a menu extending left of the window is moved to the left boundary.
 
-        :return:
+        :return: None
         """
 
         position = Mock()
@@ -2781,9 +2907,9 @@ class TestShowClampedMenu:
 
     def test_clamps_menu_position_to_window_right_edge(self):
         """
-        A menu extending right of the window is moved inside the right boundary.
+        Test that a menu extending right of the window is moved inside the right boundary.
 
-        :return:
+        :return: None
         """
 
         position = Mock()
@@ -2806,17 +2932,17 @@ class TestShowClampedMenu:
         menu.exec.assert_called_once_with(position)
 
 
-class TestConfigureFixedSizeWindow:
+class TestDesktopDialogsConfigureFixedSizeWindow(NoSocketsTests):
     """
     Test cases for fixed-size window configuration.
     """
 
     def test_regular_window_rejects_resize_requests(self, qapplication):
         """
-        A regular window remains at its assigned size when resize is requested.
+        Test that a regular window remains at its assigned size when resize is requested.
 
-        :param qapplication:
-        :return:
+        :param qapplication: The QApplication instance required for the test.
+        :return: None
         """
 
         window = desktop_module.QWidget()
@@ -2833,10 +2959,10 @@ class TestConfigureFixedSizeWindow:
 
     def test_dialog_rejects_resize_requests(self, qapplication):
         """
-        A dialog remains at its assigned size when resize is requested.
+        Test that a dialog remains at its assigned size when resize is requested.
 
-        :param qapplication:
-        :return:
+        :param qapplication: The QApplication instance required for the test.
+        :return: None
         """
 
         dialog = desktop_module.QDialog()
@@ -2853,10 +2979,10 @@ class TestConfigureFixedSizeWindow:
 
     def test_minimum_and_maximum_sizes_match_the_current_size(self, qapplication):
         """
-        The window has one exact allowed size after configuration.
+        Test that the window's minimum and maximum sizes match its current size after configuration.
 
-        :param qapplication:
-        :return:
+        :param qapplication: The QApplication instance required for the test.
+        :return: None
         """
 
         window = desktop_module.QWidget()
@@ -2871,10 +2997,10 @@ class TestConfigureFixedSizeWindow:
 
     def test_reconfiguration_keeps_the_fixed_size(self, qapplication):
         """
-        Applying configuration again keeps the already fixed window size unchanged.
+        Test that reconfiguring a window keeps its fixed size unchanged.
 
-        :param qapplication:
-        :return:
+        :param qapplication: The QApplication instance required for the test.
+        :return: None
         """
 
         window = desktop_module.QWidget()
@@ -2894,10 +3020,10 @@ class TestConfigureFixedSizeWindow:
 
     def test_small_window_keeps_a_fixed_single_pixel_size(self, qapplication):
         """
-        Even a very small window retains its exact size instead of expanding.
+        Test that a very small window retains its exact size instead of expanding.
 
-        :param qapplication:
-        :return:
+        :param qapplication: The QApplication instance required for the test.
+        :return: None
         """
 
         window = desktop_module.QWidget()
@@ -2923,11 +3049,11 @@ class TestConfigureFixedSizeWindow:
         self, qapplication, window_type
     ):
         """
-        Both regular and dialog window types remain fixed at their original size.
+        Test that both regular and dialog window types remain fixed at their original size.
 
-        :param qapplication:
-        :param window_type:
-        :return:
+        :param qapplication: The QApplication instance required for the test.
+        :param window_type: The type of the window (regular or dialog).
+        :return: None
         """
 
         window = desktop_module.QWidget()
@@ -2941,17 +3067,17 @@ class TestConfigureFixedSizeWindow:
         assert window.size().height() == 225
 
 
-class TestRetranslateUI:
+class TestMainWindowRetranslateUI(NoSocketsTests):
     """
     Test cases for centralized UI retranslation.
     """
 
     def test_retranslate_ui_updates_title_and_controls(self, monkeypatch):
         """
-        Retranslation updates title, controls, and menus from the active gettext.
+        Test that retranslation updates title, controls, and menus from the active gettext.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: The pytest monkeypatch fixture.
+        :return: None
         """
 
         monkeypatch.setattr(desktop_module, "_", lambda message: f"T:{message}")
@@ -2983,18 +3109,55 @@ class TestRetranslateUI:
 
         window.setWindowTitle.assert_called_once_with("T:Nextcloud Contacts to GEQUDIO")
 
+    def test_retranslate_ui_skips_missing_language_controls(self, monkeypatch):
+        """
+        Test that retranslation remains safe when language controls are unavailable.
 
-class TestSelectLanguage:
+        :param monkeypatch: The pytest monkeypatch fixture.
+        :return: None
+        """
+
+        monkeypatch.setattr(desktop_module, "_", lambda message: f"T:{message}")
+        window = SimpleNamespace(
+            settings_path=Path("/tmp/settings.ini"),
+            setWindowTitle=Mock(),
+            verify_ssl=Mock(),
+            save_button=Mock(),
+            export_button=Mock(),
+            nextcloud_url_label=Mock(),
+            username_label=Mock(),
+            password_label=Mock(),
+            addressbook_label=Mock(),
+            status=Mock(),
+            settings_status=Mock(),
+            language_button=None,
+            language_menu=None,
+            help_button=Mock(),
+            help_menu=Mock(),
+            about_action=Mock(),
+        )
+        monkeypatch.setattr(
+            desktop_module.QApplication,
+            "instance",
+            Mock(return_value=Mock()),
+        )
+
+        MainWindow.retranslate_ui(window)
+
+        window.setWindowTitle.assert_called_once_with("T:Nextcloud Contacts to GEQUDIO")
+
+
+class TestMainWindowSelectLanguage(NoSocketsTests):
     """
     Test cases for switching the desktop application language.
     """
 
     def test_switches_locale_persists_selection_and_retranslates_ui(self, monkeypatch):
         """
-        Selecting a locale installs its translation and updates the window.
+        Test that selecting a locale installs its translation and updates the window.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: The pytest monkeypatch fixture.
+        :return: None
         """
 
         translation = Mock()
@@ -3027,10 +3190,10 @@ class TestSelectLanguage:
 
     def test_accepts_empty_locale_selection(self, monkeypatch):
         """
-        An empty locale is passed through to translation and settings consistently.
+        Test that an empty locale is handled correctly by the translation and settings.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: The pytest monkeypatch fixture.
+        :return: None
         """
 
         translation = Mock()
@@ -3059,10 +3222,10 @@ class TestSelectLanguage:
 
     def test_does_not_require_retranslation_callback(self, monkeypatch):
         """
-        Locale selection succeeds in fixtures without a retranslate callback.
+        Test that locale selection succeeds in fixtures without a retranslate callback.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: The pytest monkeypatch fixture.
+        :return: None
         """
 
         translation = Mock()
@@ -3087,10 +3250,12 @@ class TestSelectLanguage:
 
     def test_does_not_call_disabled_retranslation_callback(self, monkeypatch):
         """
-        A None retranslation callback is ignored.
-        :param monkeypatch:
-        :return:
+        Test that a None retranslation callback is ignored.
+
+        :param monkeypatch: The pytest monkeypatch fixture.
+        :return: None
         """
+
         translation = Mock()
         translation.gettext = lambda message: message
         translation.ngettext = lambda singular, plural, count: singular
@@ -3110,10 +3275,10 @@ class TestSelectLanguage:
 
     def test_locale_installation_failure_stops_selection(self, monkeypatch):
         """
-        A translation installation error prevents settings and UI updates.
+        Test that a translation installation error prevents settings and UI updates.
 
-        :param monkeypatch:
-        :return:
+        :param monkeypatch: The pytest monkeypatch fixture.
+        :return: None
         """
 
         monkeypatch.setattr(
@@ -3140,7 +3305,7 @@ class TestSelectLanguage:
         window.retranslate_ui.assert_not_called()
 
 
-class TestChangelogPath:
+class TestDesktopResourcesChangelogPath(NoSocketsTests):
     """
     Test cases for changelog path discovery.
     """
@@ -3148,6 +3313,14 @@ class TestChangelogPath:
     def test_bundled_changelog_is_preferred_over_source_changelog(
         self, monkeypatch, tmp_path
     ):
+        """
+        Test that the bundled changelog is preferred over the source changelog if both exist.
+
+        :param monkeypatch: The pytest monkeypatch fixture.
+        :param tmp_path: The pytest temporary path fixture.
+        :return: None
+        """
+
         bundled_dir = tmp_path / "bundle"
         bundled_changelog = bundled_dir / "CHANGELOG.md"
         bundled_changelog.parent.mkdir(parents=True)
@@ -3168,6 +3341,14 @@ class TestChangelogPath:
     def test_source_changelog_is_used_when_bundled_changelog_is_missing(
         self, monkeypatch, tmp_path
     ):
+        """
+        Test that the source changelog is used when the bundled changelog is missing.
+
+        :param monkeypatch: The pytest monkeypatch fixture.
+        :param tmp_path: The pytest temporary path fixture.
+        :return: None
+        """
+
         bundled_dir = tmp_path / "bundle"
         bundled_dir.mkdir()
 
@@ -3184,6 +3365,14 @@ class TestChangelogPath:
         assert DesktopResources.changelog_path() == source_changelog
 
     def test_empty_meipass_location_is_ignored(self, monkeypatch, tmp_path):
+        """
+        Test that an empty _MEIPASS location is ignored and the source changelog is used.
+
+        :param monkeypatch: The pytest monkeypatch fixture.
+        :param tmp_path: The pytest temporary path fixture.
+        :return: None
+        """
+
         source_dir = (
             tmp_path / "source" / "nextcloud_contacts_to_gequdio" / "desktop_app"
         )
@@ -3197,6 +3386,14 @@ class TestChangelogPath:
         assert DesktopResources.changelog_path() == source_changelog
 
     def test_changelog_directory_is_not_treated_as_a_file(self, monkeypatch, tmp_path):
+        """
+        Test that a changelog directory is not treated as a file.
+
+        :param monkeypatch: The pytest monkeypatch fixture.
+        :param tmp_path: The pytest temporary path fixture.
+        :return: None
+        """
+
         bundled_dir = tmp_path / "bundle"
         (bundled_dir / "CHANGELOG.md").mkdir(parents=True)
 
@@ -3213,6 +3410,14 @@ class TestChangelogPath:
     def test_missing_bundled_and_source_changelogs_return_none(
         self, monkeypatch, tmp_path
     ):
+        """
+        Test that missing bundled and source changelogs return None.
+
+        :param monkeypatch: The pytest monkeypatch fixture.
+        :param tmp_path: The pytest temporary path fixture.
+        :return: None
+        """
+
         source_dir = (
             tmp_path / "source" / "nextcloud_contacts_to_gequdio" / "desktop_app"
         )

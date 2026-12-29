@@ -67,7 +67,7 @@ class I18n:
         :return:
         """
 
-        raw_languages = []
+        raw_languages: list[str] = []
         language = os.environ.get("LANGUAGE")
 
         if language:
@@ -80,7 +80,7 @@ class I18n:
                 raw_languages.append(locale_name)
 
         catalog_directory = self.locale_directory()
-        candidates = []
+        candidates: list[str] = []
 
         for raw_locale in raw_languages:
             locale_name = self.normalize_locale(raw_locale)
@@ -96,7 +96,7 @@ class I18n:
             if base_locale not in candidates:
                 candidates.append(base_locale)
 
-        available = []
+        available: list[str] = []
 
         for locale_name in candidates:
             catalog = (

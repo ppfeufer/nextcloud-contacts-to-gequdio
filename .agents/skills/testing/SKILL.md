@@ -226,6 +226,46 @@ Do not define module-level helper functions or `@pytest.fixture` functions in fi
 named `test__*.py`. Test modules should contain test classes and test methods only,
 with imported shared setup kept in the appropriately named `fixtures` file.
 
+## Flake8 and Pytest Fixtures
+
+Pytest discovers fixtures by name. Re-exporting or importing a fixture directly into
+many test modules can cause Flake8 false positives:
+
+- `F401` reports fixture imports as unused even though pytest uses them through fixture
+  parameters or `pytest.mark.usefixtures`.
+- `F811` reports repeated fixture parameter names as redefinitions of the imported
+  fixture.
+
+Use `tests/conftest.py` to register shared fixtures from appropriately named files
+under `tests/fixtures/`:
+
+```python
+# tests/conftest.py
+from nextcloud_contacts_to_gequdio.tests.fixtures.desktop_app import (  # noqa: F401
+    qapplication,
+)
+from nextcloud_contacts_to_gequdio.tests.fixtures.nextcloud_to_gequdio import (  # noqa: F401
+    mock_client_settings,
+)
+```
+
+Test modules can then use fixture names through their normal pytest signatures or
+markers without importing or suppressing them:
+
+```python
+def test_window_with_qapplication(self, qapplication):
+    assert qapplication is not None
+
+
+@pytest.mark.usefixtures("mock_client_settings")
+class TestNextcloudClient:
+    pass
+```
+
+Do not work around these pytest-specific warnings by adding `# noqa: F401` or
+`# noqa: F811` to every test module. Central fixture registration in `conftest.py`
+keeps discovery explicit and avoids scattering lint suppressions throughout tests.
+
 ## Where Tests Live and How to Run Them
 
 In the NextcloudToGequdio project, tests are typically located in the `tests`
