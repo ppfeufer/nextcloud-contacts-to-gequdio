@@ -3,6 +3,7 @@ Tests for desktop localization helpers.
 """
 
 # Nextcloud Contacts to GEQUDIO
+import nextcloud_contacts_to_gequdio.desktop_app.scripts.l10n as l10n_module
 from nextcloud_contacts_to_gequdio.desktop_app.scripts.l10n import L10n
 from nextcloud_contacts_to_gequdio.tests import NoSocketsTests
 
@@ -104,3 +105,56 @@ class TestL10nExtractStrings(NoSocketsTests):
                 "Created {count} contacts",
             )
         ]
+
+
+class TestL10nUsesPythonBraceFormat(NoSocketsTests):
+    """
+    Test cases for L10n.uses_python_brace_format.
+    """
+
+    def test_detects_replacement_fields(self):
+        """
+        Test that Python replacement fields are detected.
+
+        :return: None
+        """
+
+        assert L10n.uses_python_brace_format("Hello {name}") is True
+        assert L10n.uses_python_brace_format("Hello {{name}}") is False
+        assert L10n.uses_python_brace_format("Hello name") is False
+
+
+class TestL10nGeneratePot(NoSocketsTests):
+    """
+    Test cases for L10n.generate_pot.
+    """
+
+    def test_adds_python_brace_format_comment(self, tmp_path, monkeypatch):
+        """
+        Test that brace-formatted messages get the gettext flag.
+
+        :param tmp_path: pytest temporary path fixture.
+        :param monkeypatch: pytest monkeypatch fixture.
+        :return: None
+        """
+
+        desktop_root = tmp_path / "desktop_app"
+        desktop_root.mkdir()
+        source_file = desktop_root / "desktop.py"
+        source_file.write_text(
+            '_("Plain message")\n'
+            '_("Hello {name}")\n'
+            'ngettext("Created {count} contact", '
+            '"Created {count} contacts", count)\n',
+            encoding="utf-8",
+        )
+
+        monkeypatch.setattr(l10n_module, "DESKTOP_ROOT", desktop_root)
+        monkeypatch.setattr(l10n_module, "L10N_ROOT", tmp_path / "l10n")
+
+        pot_file = L10n.generate_pot()
+        pot_text = pot_file.read_text(encoding="utf-8")
+
+        assert '#, python-brace-format\nmsgid "Hello {name}"' in pot_text
+        assert '#, python-brace-format\nmsgid "Created {count} contact"' in pot_text
+        assert 'msgid "Plain message"\nmsgstr ""' in pot_text
