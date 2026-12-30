@@ -49,12 +49,20 @@ class L10n:
         """
 
         try:
-            return any(
-                field_name is not None
-                for _, field_name, _, _ in Formatter().parse(message)
-            )
+            for _, field_name, _, _ in Formatter().parse(message):
+                if not field_name:
+                    continue
+
+                base_name = field_name.split(".", 1)[0].split("[", 1)[0]
+
+                if not base_name.isidentifier() or base_name.isdecimal():
+                    continue
+
+                return True
         except ValueError:
             return False
+
+        return False
 
     @staticmethod
     def locale_territory(locale: str) -> str:

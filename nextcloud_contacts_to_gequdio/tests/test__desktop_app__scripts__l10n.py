@@ -2,6 +2,12 @@
 Tests for desktop localization helpers.
 """
 
+# Standard Library
+from pathlib import Path
+
+# Third Party
+import pytest
+
 # Nextcloud Contacts to GEQUDIO
 import nextcloud_contacts_to_gequdio.desktop_app.scripts.l10n as l10n_module
 from nextcloud_contacts_to_gequdio.desktop_app.scripts.l10n import L10n
@@ -13,7 +19,7 @@ class TestL10nLocaleTerritory(NoSocketsTests):
     Test cases for L10n.locale_territory.
     """
 
-    def test_locale_territory_prefers_region_suffix(self):
+    def test_locale_territory_prefers_region_suffix(self) -> None:
         """
         Test that regional locale suffixes take precedence over language-only defaults.
 
@@ -23,7 +29,7 @@ class TestL10nLocaleTerritory(NoSocketsTests):
         assert L10n.locale_territory("de_AT") == "AT"
         assert L10n.locale_territory("uk_UA") == "UA"
 
-    def test_language_only_locale_uses_default_country(self):
+    def test_language_only_locale_uses_default_country(self) -> None:
         """
         Test that language-only locales use the default country mapping.
 
@@ -34,7 +40,7 @@ class TestL10nLocaleTerritory(NoSocketsTests):
         assert L10n.locale_territory("es") == "ES"
         assert L10n.locale_territory("uk") == "UA"
 
-    def test_language_territories_use_language_and_region_codes(self):
+    def test_language_territories_use_language_and_region_codes(self) -> None:
         """
         Test that language-only and regional locales resolve to mapped territory codes.
 
@@ -52,7 +58,7 @@ class TestL10nPluralForms(NoSocketsTests):
     Test cases for L10n.plural_forms.
     """
 
-    def test_czech_plural_forms_include_decimal_and_four_forms(self):
+    def test_czech_plural_forms_include_decimal_and_four_forms(self) -> None:
         """
         Test that the Czech locale uses the decimal-aware four-form plural expression.
 
@@ -63,7 +69,7 @@ class TestL10nPluralForms(NoSocketsTests):
             "nplurals=3; " "plural=(n == 1 ? 0 : n >= 2 && n <= 4 ? 1 : 2);"
         )
 
-    def test_ukrainian_plural_forms_have_four_forms(self):
+    def test_ukrainian_plural_forms_have_four_forms(self) -> None:
         """
         Test that the Ukrainian locale uses its locale-specific four-form plural expression.
 
@@ -83,7 +89,7 @@ class TestL10nExtractStrings(NoSocketsTests):
     Test cases for L10n.extract_strings.
     """
 
-    def test_pot_contains_ngettext_plural_entry(self, tmp_path):
+    def test_pot_contains_ngettext_plural_entry(self, tmp_path: Path) -> None:
         """
         Test that POT extraction includes plural entries for ngettext calls.
 
@@ -112,7 +118,7 @@ class TestL10nUsesPythonBraceFormat(NoSocketsTests):
     Test cases for L10n.uses_python_brace_format.
     """
 
-    def test_detects_replacement_fields(self):
+    def test_detects_replacement_fields(self) -> None:
         """
         Test that Python replacement fields are detected.
 
@@ -122,6 +128,8 @@ class TestL10nUsesPythonBraceFormat(NoSocketsTests):
         assert L10n.uses_python_brace_format("Hello {name}") is True
         assert L10n.uses_python_brace_format("Hello {{name}}") is False
         assert L10n.uses_python_brace_format("Hello name") is False
+        assert L10n.uses_python_brace_format("Hello {}") is False
+        assert L10n.uses_python_brace_format("Hello {0}") is False
 
 
 class TestL10nGeneratePot(NoSocketsTests):
@@ -129,7 +137,11 @@ class TestL10nGeneratePot(NoSocketsTests):
     Test cases for L10n.generate_pot.
     """
 
-    def test_adds_python_brace_format_comment(self, tmp_path, monkeypatch):
+    def test_adds_python_brace_format_comment(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
         """
         Test that brace-formatted messages get the gettext flag.
 
