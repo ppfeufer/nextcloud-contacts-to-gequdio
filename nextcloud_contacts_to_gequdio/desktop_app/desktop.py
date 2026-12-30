@@ -491,7 +491,10 @@ class DesktopDialogs:
         changelog_html = ""
 
         if sections:
-            heading = f"<b>What&apos;s New in Version {html.escape(__version__)}"
+            heading = "<b>"
+            heading += _("What's New in Version {version}").format(
+                version=html.escape(__version__)
+            )
 
             if release_date:
                 heading += f" ({html.escape(release_date)})"

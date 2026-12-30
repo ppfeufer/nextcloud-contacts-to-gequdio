@@ -2185,7 +2185,7 @@ class TestDesktopDialogsShowAboutDialog(NoSocketsTests):
         dialog.exec.assert_called_once_with()
 
         html = browser.setHtml.call_args.args[0]
-        assert "What&apos;s New in Version 1.2.3 (2026-12-18)" in html
+        assert "<b>What's New in Version 1.2.3 (2026-12-18)</b>" in html
         assert "<b>Added</b>" in html
         assert "<li>New feature</li>" in html
         assert "<li>Another feature</li>" in html
@@ -2259,7 +2259,7 @@ class TestDesktopDialogsShowAboutDialog(NoSocketsTests):
             DesktopDialogs.show_about_dialog(object())
 
         html = browser.setHtml.call_args.args[0]
-        assert "What&apos;s New in Version 1.2.3</b>" in html
+        assert "What's New in Version 1.2.3</b>" in html
         assert "1.2.3 (" not in html
 
     def test_escapes_dynamic_content_in_browser_html(self, monkeypatch):

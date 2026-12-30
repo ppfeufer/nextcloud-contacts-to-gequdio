@@ -11,6 +11,7 @@ import sys
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+from string import Formatter
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PROJECT_ROOT))
@@ -37,6 +38,23 @@ class L10n:
     """
     Internationalization helpers for the desktop application.
     """
+
+    @staticmethod
+    def uses_python_brace_format(message: str) -> bool:
+        """
+        Check whether a message contains a Python brace format replacement field.
+
+        :param message: Message text to inspect.
+        :return: True if the message contains a replacement field.
+        """
+
+        try:
+            return any(
+                field_name is not None
+                for _, field_name, _, _ in Formatter().parse(message)
+            )
+        except ValueError:
+            return False
 
     @staticmethod
     def locale_territory(locale: str) -> str:
@@ -214,10 +232,14 @@ class L10n:
             singular_escaped = (
                 singular.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
             )
-            pot_lines.extend(
-                [f"#: {source_path}:{line}" for line in source_lines]
-                + [f'msgid "{singular_escaped}"']
-            )
+            pot_lines.extend([f"#: {source_path}:{line}" for line in source_lines])
+
+            if cls.uses_python_brace_format(singular) or (
+                plural is not None and cls.uses_python_brace_format(plural)
+            ):
+                pot_lines.append("#, python-brace-format")
+
+            pot_lines.append(f'msgid "{singular_escaped}"')
 
             if plural is not None:
                 plural_escaped = (
