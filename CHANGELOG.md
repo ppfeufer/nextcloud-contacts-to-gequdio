@@ -43,6 +43,18 @@ Section Order:
 
 <!-- Your changes go here -->
 
+## [4.0.0] - 2026-12-30
+
+### Added
+
+- Desktop application for Linux and Windows. These applications do not need the server
+  script to be installed and can be run directly from the downloaded executable or
+  AppImage. The applications can be downloaded from the [GitHub releases page](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/releases).
+  Translations are managed via Weblate and can be found [here](https://weblate.ppfeufer.de/projects/python-apps/nextcloud-contacts-to-gequdio/).
+- CLI options for the `nextcloud-contacts-to-gequdio` script to specify the settings
+  file path and output file path. This allows users to customize the locations of these
+  files when running the script. (See [README](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio#cli-options) for usage instructions)
+
 ## [4.0.0-beta.1] - 2026-12-22
 
 ### Added
@@ -232,11 +244,12 @@ Section Order:
 [3.2.0]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.1.0...v3.2.0 "v3.2.0"
 [3.2.1]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.2.0...v3.2.1 "v3.2.1"
 [3.3.0]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.2.1...v3.3.0 "v3.3.0"
+[4.0.0]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0 "v4.0.0"
 [4.0.0-alpha.1]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0-alpha.1 "v4.0.0-alpha.1"
 [4.0.0-alpha.2]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0-alpha.2 "v4.0.0-alpha.2"
 [4.0.0-alpha.3]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0-alpha.3 "v4.0.0-alpha.3"
 [4.0.0-alpha.4]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0-alpha.4 "v4.0.0-alpha.4"
 [4.0.0-beta.1]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0-beta.1 "v4.0.0-beta.1"
-[in development]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...HEAD "In Development"
+[in development]: https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v4.0.0...HEAD "In Development"
 [keep a changelog]: https://keepachangelog.com/en/1.0.0/ "Keep a Changelog"
 [semantic versioning]: https://semver.org/spec/v2.0.0.html "Semantic Versioning"

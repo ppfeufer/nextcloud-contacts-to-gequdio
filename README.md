@@ -21,12 +21,16 @@ ______________________________________________________________________
 - [Requirements](#requirements)
 - [Installation and Usage](#installation-and-usage)
   - [CLI Options](#cli-options)
+- [Desktop Application](#desktop-application)
+  - [Prebuilt Releases](#prebuilt-releases)
+    - [Windows](#windows)
+    - [Linux (x86_64)](#linux-x86_64)
+    - [MacOS](#macos)
 - [Importing Contacts to Your Gequdio Phone](#importing-contacts-to-your-gequdio-phone)
 - [Update](#update)
 - [Changelog](#changelog)
-  - [3.3.0 - 2026-12-10](#330---2026-12-10)
+  - [4.0.0 - 2026-12-30](#400---2026-12-30)
     - [Added](#added)
-    - [Changed](#changed)
 
 <!-- mdformat-toc end -->
 
@@ -73,7 +77,7 @@ ______________________________________________________________________
 - Install the package using pip:
 
   ```bash
-  pip install nextcloud-contacts-to-gequdio==3.3.0
+  pip install nextcloud-contacts-to-gequdio==4.0.0
   ```
 
 - Copy the settings file and modify it with your details:
@@ -142,12 +146,13 @@ Example:
 /path/to/NextcloudToGequdio/venv/bin/nextcloud-contacts-to-gequdio --settings-path /path/to/settings.ini --output-path /path/to/gequdio.xml
 ```
 
-<!--
 ## Desktop Application<a name="desktop-application"></a>
 
 If you can't run the script on a server or want a more user-friendly way to generate
 the GEQUDIO XML file, you can use the desktop application. It provides a graphical
 interface to configure settings and generate the XML file.
+
+![Nextcloud to GEQUDIO Desktop Application](https://raw.githubusercontent.com/ppfeufer/nextcloud-contacts-to-gequdio/refs/heads/master/docs/images/presentation/desktop-application.jpg "Nextcloud to GEQUDIO Desktop Application")
 
 Prebuilt releases are available from GitHub releases. You can download the appropriate
 version for your operating system:
@@ -165,7 +170,6 @@ version for your operating system:
 #### MacOS<a name="macos"></a>
 
 Nope…
--->
 
 ## Importing Contacts to Your Gequdio Phone<a name="importing-contacts-to-your-gequdio-phone"></a>
 
@@ -184,17 +188,17 @@ pip install --upgrade nextcloud-contacts-to-gequdio
 
 ## Changelog<a name="changelog"></a>
 
-### [3.3.0](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.2.1...v3.3.0) - 2026-12-10<a name="330---2026-12-10"></a>
+### [4.0.0](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/compare/v3.3.0...v4.0.0) - 2026-12-30<a name="400---2026-12-30"></a>
 
 #### Added<a name="added"></a>
 
-- Support for Python 3.15
-
-#### Changed<a name="changed"></a>
-
-- User Agent corrected
-- Moved the `load_settings` method to the `NextcloudWebDAVClient` class for better
-  encapsulation and organization of settings-related functionality
+- Desktop application for Linux and Windows. These applications do not need the server
+  script to be installed and can be run directly from the downloaded executable or
+  AppImage. The applications can be downloaded from the [GitHub releases page](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/releases).
+  Translations are managed via Weblate and can be found [here](https://weblate.ppfeufer.de/projects/python-apps/nextcloud-contacts-to-gequdio/).
+- CLI options for the `nextcloud-contacts-to-gequdio` script to specify the settings
+  file path and output file path. This allows users to customize the locations of these
+  files when running the script. (See [README](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio#cli-options) for usage instructions)
 
 See the [full changelog](https://github.com/ppfeufer/nextcloud-contacts-to-gequdio/blob/master/CHANGELOG.md).
 
