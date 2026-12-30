@@ -125,6 +125,32 @@ What makes autocomplete work end to end:
   (`logger.info("Updated %s", pk)`) so formatting only happens when the record is emitted.
 - `noqa` comments always name the code: `# noqa: F401`.
 
+## Named Format Placeholders
+
+Every placeholder in a formatted string must have an explicit, descriptive name.
+Never use empty placeholders or positional placeholders, including `{}`, `{0}`, and
+`{1}`. Named placeholders remain understandable for translators and reduce mistakes
+when strings are reordered.
+
+```python
+# Preferred
+message = "Created {count} contacts in {directory}".format(
+    count=contact_count,
+    directory=output_directory,
+)
+
+# Avoid
+message = "Created {} contacts in {}".format(contact_count, output_directory)
+message = "Created {0} contacts in {1}".format(contact_count, output_directory)
+```
+
+For f-strings and gettext strings, use named variables in the formatted expression:
+
+```python
+message = f"Created {contact_count} contacts in {output_directory}"
+message = _("Created {count} contacts").format(count=contact_count)
+```
+
 ## Positional Keywords
 
 Prefer positional keywords throughout Python code. Where a function or method
